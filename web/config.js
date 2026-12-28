@@ -17,7 +17,7 @@ window.APP_CONFIG = {
   NAMA_SEKOLAH: "SMP Muhammadiyah Al-Ghifari",
   NAMA_PROGRAM: "Tabungan Hijau",
   LOKASI: "Batanghari",            // dicetak di kolom tanda tangan laporan PDF
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://ldztnksncgxqmglxcrnu.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable__kyjiK3CpAGLpuehkS3EPw_I3ik44QP",
   DOMAIN_SISWA: "siswa.banksampah.example"
 };
