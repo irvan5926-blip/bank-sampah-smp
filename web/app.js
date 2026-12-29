@@ -1859,8 +1859,8 @@
   }
   // "0812-3456-7890", "+62 812…", atau "812…" menjadi 62812…; null kalau bukan nomor WhatsApp.
   function nomorWa(s) {
-    const n = String(s).replace(/\D/g, "").replace(/^0/, "62").replace(/^8/, "628");
-    return /^62\d{8,13}$/.test(n) ? n : null;
+    const n = String(s).replace(/\D/g, "").replace(/^(00)?620?/, "62").replace(/^0/, "62").replace(/^8/, "628");
+    return /^62[1-9]\d{7,12}$/.test(n) ? n : null;
   }
   async function halamanKatalog() {
     const rute = nomorRute, [produk, wa] = await Promise.all([api.produk(), api.waPesanan()]);

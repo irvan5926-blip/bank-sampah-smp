@@ -17,7 +17,7 @@ for (const [isi, hasil] of [["5.000,00", 5000], ["5.000", 5000], ["5,000", 5000]
 const angka = new Function(potong(/const angka = .*/) + "\nreturn angka;")();
 for (const [isi, hasil] of [["1,5", 1.5], ["1.5", 1.5], ["1.250,5", 1250.5], ["2", 2]]) assert.strictEqual(angka(isi), hasil, isi);
 const nomorWa = new Function(potong(/function nomorWa[\s\S]*?\n  }/) + "\nreturn nomorWa;")();
-for (const [isi, hasil] of [["0812-3456-7890", "6281234567890"], ["+62 812 3456 7890", "6281234567890"], ["81234567890", "6281234567890"], ["6281234567890", "6281234567890"], ["123", null], ["abc", null], ["08123456789012345", null]])
+for (const [isi, hasil] of [["0812-3456-7890", "6281234567890"], ["+62 812 3456 7890", "6281234567890"], ["81234567890", "6281234567890"], ["6281234567890", "6281234567890"], ["+62 0812-3456-7890", "6281234567890"], ["0062 812 3456 7890", "6281234567890"], ["123", null], ["abc", null], ["08123456789012345", null]])
   assert.strictEqual(nomorWa(isi), hasil, isi);
 // Struk kasir: tidak ada baris yang melebihi lebar kertas, dan tidak ada huruf yang hilang.
 const barisStruk = new Function("CFG", potong(/const rupiah = .*/) + potong(/const kg = .*/) + potong(/const fmtAngka = .*/) + potong(/const tglJam = .*/) + potong(/function barisStruk[\s\S]*?\n  }/) + "\nreturn barisStruk;")({ NAMA_SEKOLAH: "SMP Muhammadiyah Al-Ghifari", NAMA_PROGRAM: "Tabungan Hijau", LOKASI: "Batanghari" });

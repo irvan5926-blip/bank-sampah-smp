@@ -505,7 +505,7 @@ body.hal-masuk{background:transparent}
 /* ===== v12: rekap & kelola ===== */
 /* tren di hero rekap */
 .tren{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;background:rgba(255,255,255,.14);border-radius:999px;padding:5px 12px}
-.tren.naik b{color:#BFF0CF}
+.tren.naik b{color:#E3FBEA}
 .tren.turun b{color:#FFD2CC}
 /* dampak berikon */
 .dampak-grid>div{position:relative;overflow:hidden}
@@ -625,7 +625,7 @@ body.ada-keluar .view>.btn-teks:first-child{margin-top:2px}
     border:1.5px solid #E7B8B4;background:#fff;color:var(--merah);font-weight:700;font-size:14px;cursor:pointer;transition:background-color .2s,color .2s}
 }
 /* pengguna */
-.segmen .hitung{display:inline-block;margin-left:5px;font-size:11px;font-weight:800;background:rgba(15,118,110,.1);color:var(--hijau);border-radius:999px;padding:1px 7px}
+.segmen .hitung{display:inline-block;margin-left:5px;font-size:11px;font-weight:800;background:rgba(15,118,110,.1);color:var(--hijau-tua);border-radius:999px;padding:1px 7px}
 .row .kanan.ubah{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--hijau)}
 .row .kanan.ubah svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 @media (hover:hover){a.row:hover .kanan.ubah svg{transform:translateX(3px)}}

@@ -207,16 +207,17 @@
         const berkas = sb.storage.from("produk"), cek = "daftar katalog";
         if (foto) {
           isi.foto = crypto.randomUUID() + ".jpg";
-          ok(await berkas.upload(isi.foto, foto, { contentType: "image/jpeg", cacheControl: "31536000" }));
+          ok(await berkas.upload(isi.foto, foto, { contentType: "image/jpeg", cacheControl: "3600" }));
         }
         const res = lama ? await sb.from("produk").update(isi).eq("id", lama.id).select("id") : await sb.from("produk").insert(isi).select("id");
         if (!okCatat(res, cek).length) throw new Error("Produk tidak ditemukan, atau hanya admin yang boleh mengubah katalog.");
         if (foto && lama && lama.foto) await berkas.remove([lama.foto]);
       },
       async hapusProduk(p) {
+        // Foto dulu: kalau gagal, produknya masih ada dan bisa dihapus ulang (foto tidak tertinggal di umum).
+        if (p.foto) ok(await sb.storage.from("produk").remove([p.foto]));
         const d = okCatat(await sb.from("produk").delete().eq("id", p.id).select("id"), "daftar katalog");
         if (!d.length) throw new Error("Produk tidak ditemukan, atau hanya admin yang boleh mengubah katalog.");
-        if (p.foto) await sb.storage.from("produk").remove([p.foto]);
       },
 
       // ---- kelola pengguna (lewat Edge Function, khusus admin) ----
