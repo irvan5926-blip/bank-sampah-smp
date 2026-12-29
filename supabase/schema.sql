@@ -71,6 +71,9 @@ create table if not exists public.penarikan (
 -- walau akunnya kelak diganti nama atau dihapus).
 alter table public.setoran   add column if not exists petugas_nama text;
 alter table public.penarikan add column if not exists petugas_nama text;
+-- Kelas siswa saat transaksi, supaya laporan lama tidak berubah setelah naik kelas.
+alter table public.setoran   add column if not exists kelas text;
+alter table public.penarikan add column if not exists kelas text;
 
 create index if not exists setoran_siswa_idx   on public.setoran (siswa_id);
 create index if not exists setoran_waktu_idx   on public.setoran (dibuat_pada);
@@ -103,19 +106,22 @@ $$;
 -- supaya tidak bisa dimanipulasi dari ponsel.
 create or replace function public.isi_nilai_setoran() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_aktif boolean;
+declare v_aktif boolean; v_jenis text;
 begin
   -- Saat memulihkan cadangan, nilai asli dipertahankan apa adanya.
   if current_setting('bank.pulihkan', true) = 'ya' then return new; end if;
-  select harga_per_kg, aktif into new.harga_per_kg, v_aktif
+  select harga_per_kg, aktif, nama into new.harga_per_kg, v_aktif, v_jenis
   from public.jenis_sampah where id = new.jenis_id;
   if v_aktif is false then
     raise exception 'Jenis sampah ini sudah tidak dipakai. Muat ulang halaman Setor.';
   end if;
-  new.harga_per_kg := coalesce(new.harga_per_kg, 0);
+  if coalesce(new.harga_per_kg, 0) = 0 then
+    raise exception 'Harga % belum diisi. Minta admin mengisinya di menu Kelola.', v_jenis;
+  end if;
   new.nilai := round(new.berat_kg * new.harga_per_kg);
   new.petugas_id := auth.uid();
   new.petugas_nama := (select nama from public.pengguna where id = auth.uid());
+  new.kelas := (select kelas from public.siswa where id = new.siswa_id);
   new.dibuat_pada := now();   -- waktu dicatat server, tidak bisa dimundurkan dari HP
   return new;
 end $$;
@@ -143,6 +149,7 @@ begin
   end if;
   new.petugas_id := auth.uid();
   new.petugas_nama := (select nama from public.pengguna where id = auth.uid());
+  new.kelas := (select kelas from public.siswa where id = new.siswa_id);
   new.dibuat_pada := now();
   return new;
 end $$;
@@ -263,15 +270,16 @@ create policy "penarikan: admin hapus" on public.penarikan for delete
 -- kelas, dan berat sampah; tanpa NIS dan tanpa saldo.
 create or replace function public.peringkat(p_dari timestamptz, p_sampai timestamptz, p_batas integer default 10)
 returns json language sql stable security definer set search_path = public as $$
-  with per_siswa as (
-    select s.id, s.nama, s.kelas, sum(t.berat_kg) as kg
+  with data as (
+    select s.id, s.nama, s.kelas, coalesce(t.kelas, s.kelas) as kelas_setor, t.berat_kg
       from public.setoran t join public.siswa s on s.id = t.siswa_id
      where t.dibuat_pada >= p_dari and t.dibuat_pada < p_sampai and s.aktif
-     group by s.id, s.nama, s.kelas
+  ), per_siswa as (
+    select id, nama, kelas, sum(berat_kg) as kg from data group by id, nama, kelas
   ), urut as (
     select *, rank() over (order by kg desc) as peringkat from per_siswa
   ), per_kelas as (
-    select kelas, sum(kg) as kg, count(*) as siswa from per_siswa group by kelas
+    select kelas_setor as kelas, sum(berat_kg) as kg, count(distinct id) as siswa from data group by kelas_setor
   )
   select case when public.peran_saya() is null then null else json_build_object(
     'siswa', coalesce((select json_agg(json_build_object('peringkat', x.peringkat, 'nama', x.nama, 'kelas', x.kelas, 'kg', x.kg, 'saya', x.id is not distinct from public.siswa_saya()) order by x.peringkat, x.nama)
@@ -394,16 +402,16 @@ begin
   perform set_config('bank.pulihkan', 'ya', true);
   insert into public.siswa (id, nama, kelas, nis, aktif, dibuat_pada)
   values ((s->>'id')::uuid, s->>'nama', s->>'kelas', s->>'nis', true, coalesce((s->>'dibuat_pada')::timestamptz, now()));
-  insert into public.setoran (siswa_id, jenis_id, berat_kg, harga_per_kg, nilai, petugas_id, petugas_nama, dibuat_pada)
+  insert into public.setoran (siswa_id, jenis_id, berat_kg, harga_per_kg, nilai, petugas_id, petugas_nama, kelas, dibuat_pada)
   select (s->>'id')::uuid, x.jenis_id, x.berat_kg, x.harga_per_kg, x.nilai,
-         (select p.id from public.pengguna p where p.id = x.petugas_id), x.petugas_nama, x.dibuat_pada
+         (select p.id from public.pengguna p where p.id = x.petugas_id), x.petugas_nama, x.kelas, x.dibuat_pada
     from jsonb_to_recordset(c.isi->'setoran') as x(jenis_id smallint, berat_kg numeric, harga_per_kg integer, nilai integer,
-         petugas_id uuid, petugas_nama text, dibuat_pada timestamptz);
+         petugas_id uuid, petugas_nama text, kelas text, dibuat_pada timestamptz);
   get diagnostics n_s = row_count;
-  insert into public.penarikan (siswa_id, jumlah, keterangan, petugas_id, petugas_nama, dibuat_pada)
+  insert into public.penarikan (siswa_id, jumlah, keterangan, petugas_id, petugas_nama, kelas, dibuat_pada)
   select (s->>'id')::uuid, x.jumlah, x.keterangan,
-         (select p.id from public.pengguna p where p.id = x.petugas_id), x.petugas_nama, x.dibuat_pada
-    from jsonb_to_recordset(c.isi->'penarikan') as x(jumlah integer, keterangan text, petugas_id uuid, petugas_nama text, dibuat_pada timestamptz);
+         (select p.id from public.pengguna p where p.id = x.petugas_id), x.petugas_nama, x.kelas, x.dibuat_pada
+    from jsonb_to_recordset(c.isi->'penarikan') as x(jumlah integer, keterangan text, petugas_id uuid, petugas_nama text, kelas text, dibuat_pada timestamptz);
   get diagnostics n_t = row_count;
   perform set_config('bank.pulihkan', '', true);
   update public.cadangan set dipulihkan_pada = now() where id = p_id;

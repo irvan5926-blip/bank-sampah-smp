@@ -7,8 +7,11 @@ const { urutKelas, usulKelas } = new Function(
 const lulus = "LULUS " + new Date().getFullYear();
 
 for (const [lama, baru] of [["VII-2", "VIII-2"], ["VIII-2", "IX-2"], ["IX-2", lulus], ["VII", "VIII"], ["vii a", "VIII a"], ["VIIA", "VIIIA"],
-  ["7-1", "8-1"], ["8A", "9A"], ["9A", lulus], ["X-2", ""], ["10", ""], ["75", ""], [lulus, ""]])
+  ["7-1", "8-1"], ["7I", "8I"], ["8i", "9i"], ["VIII", "IX"], ["8A", "9A"], ["9A", lulus], ["X-2", ""], ["10", ""], ["75", ""], [lulus, ""]])
   assert.strictEqual(usulKelas(lama), baru, lama);
 assert.deepStrictEqual(["LULUS 2026", "IX-1", "VIII-1", "VII-10", "VII-2"].sort(urutKelas), ["VII-2", "VII-10", "VIII-1", "IX-1", "LULUS 2026"]);
 assert.deepStrictEqual(["9A", "7B", "8A", "7A"].sort(urutKelas), ["7A", "7B", "8A", "9A"]);
+const rupiahInput = new Function(potong(/const rupiahInput.*/) + "\nreturn rupiahInput;")();
+for (const [isi, hasil] of [["5.000,00", 5000], ["5.000", 5000], ["5,000", 5000], ["Rp 12.500,-", 12500], ["5000,", 5000]])
+  assert.strictEqual(rupiahInput(isi), hasil, isi);
 console.log("SEMUA UJI LULUS");

@@ -157,6 +157,7 @@ Deno.serve(async (req) => {
         }
 
         const ubahAuth: Record<string, unknown> = {};
+        let siswaSemula: Record<string, unknown> | null = null;
         const password = String(body.password ?? "");
         if (password) {
           if (password.length < 6) throw new Gagal("Kata sandi minimal 6 karakter.");
@@ -177,8 +178,11 @@ Deno.serve(async (req) => {
             ubahAuth.email = emailSiswa(nis);
             ubahAuth.email_confirm = true;
           }
+          const { data: semula, error: be } = await db.from("siswa").select("nama,kelas,nis").eq("id", lama.siswa_id).single();
+          if (be) throw be;
           const { error: se } = await db.from("siswa").update(ubahSiswa).eq("id", lama.siswa_id);
           if (se) throw se;
+          siswaSemula = semula;
         } else if (body.email !== undefined) {
           const email = bersih(body.email).toLowerCase();
           if (!emailValid(email)) throw new Gagal("Email tidak valid.");
@@ -188,7 +192,11 @@ Deno.serve(async (req) => {
 
         if (Object.keys(ubahAuth).length) {
           const { error: ae } = await db.auth.admin.updateUserById(id, ubahAuth);
-          if (ae) throw ae;
+          if (ae) {
+            // Login gagal diubah: kembalikan data siswa supaya NIS dan login tetap sama.
+            if (siswaSemula) await db.from("siswa").update(siswaSemula).eq("id", lama.siswa_id);
+            throw ae;
+          }
         }
         const { error: pe } = await db.from("pengguna").update({ nama, peran }).eq("id", id);
         if (pe) throw pe;

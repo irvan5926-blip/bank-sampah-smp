@@ -662,8 +662,8 @@
       const x = per.get(k) || { setor: 0, kg: 0, nilai: 0 };
       x.setor++; x.kg += Number(r.berat_kg) || 0; x.nilai += Number(r.nilai) || 0; per.set(k, x);
     };
-    lap.setoran.forEach((r) => { if (r.nis) tambah("n:" + r.nis, r); tambah("k:" + r.nama + "|" + r.kelas, r); });
-    const ambilPer = (s) => (s.nis && per.get("n:" + s.nis)) || per.get("k:" + s.nama + "|" + s.kelas);
+    const kunci = (x) => x.nis ? "n:" + x.nis : "k:" + x.nama + "|" + x.kelas;
+    lap.setoran.forEach((r) => tambah(kunci(r), r));
     const satu = daftarKelas.length === 1;
     const pdf = new Pdf(satu ? `Laporan Bank Sampah Kelas ${daftarKelas[0]} ${lap.periode}` : `Laporan Bank Sampah per Kelas ${lap.periode}`);
     const kosong = { setor: 0, kg: 0, nilai: 0 };
@@ -671,7 +671,7 @@
     daftarKelas.forEach((kelas) => {
       const baris = lap.saldo.filter((s) => s.kelas === kelas)
         .sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"))
-        .map((s) => ({ ...s, p: ambilPer(s) || kosong }));
+        .map((s) => ({ ...s, p: per.get(kunci(s)) || kosong }));
       const n = baris.length, aktif = baris.filter((s) => s.p.setor > 0);
       const jumlah = (f) => baris.reduce((a, s) => a + (Number(f(s)) || 0), 0);
       const kgPeriode = jumlah((s) => s.p.kg), nilaiPeriode = jumlah((s) => s.p.nilai), setorPeriode = jumlah((s) => s.p.setor);

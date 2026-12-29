@@ -122,6 +122,8 @@ begin
   execute 'reset role';
   assert pg_temp.saldo(a) = 500, 'GAGAL: saldo setelah dipulihkan harus Rp500';
   assert (select sum(nilai) from public.setoran where siswa_id = a) = 2500, 'GAGAL: nilai setoran berubah setelah dipulihkan';
+  assert (select kelas from public.setoran where siswa_id = a) = 'UJI-1' and (select kelas from public.penarikan where siswa_id = a) = 'UJI-1',
+    'GAGAL: kelas pada transaksi hilang setelah dipulihkan';
 
   -- 11. Petugas tidak boleh menambah jenis sampah.
   perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a2');
@@ -163,6 +165,29 @@ begin
    where (x->>'saya')::boolean and (x->>'kg')::numeric = 2.5;
   assert n = 1, 'GAGAL: penanda "saya" di peringkat jatuh ke siswa lain';
   execute 'reset role';
+
+  -- 15. Setoran ditolak selama harga jenisnya masih 0.
+  insert into public.jenis_sampah (nama, harga_per_kg) values ('Uji Jenis Nol', 0);
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a2');
+  begin
+    insert into public.setoran (siswa_id, jenis_id, berat_kg)
+      values (b, (select id from public.jenis_sampah where nama = 'Uji Jenis Nol'), 1);
+    raise exception 'GAGAL: setoran dengan harga 0 diterima';
+  exception when raise_exception then
+    get stacked diagnostics pesan = message_text;
+    if pesan not like 'Harga Uji Jenis Nol belum diisi%' then raise; end if;
+  end;
+  execute 'reset role';
+
+  -- 16. Naik kelas: setoran lama tetap di kelas lama, peringkat kelas memisahkan keduanya.
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a1');
+  perform public.naik_kelas('{"UJI-1":"UJI-2"}');
+  insert into public.setoran (siswa_id, jenis_id, berat_kg) values (a, j, 4);
+  select count(*) into n from json_array_elements(public.peringkat(now() - interval '1 day', now() + interval '1 day', 50)->'kelas') x
+   where (x->>'kelas' = 'UJI-1' and (x->>'kg')::numeric = 3.5 and (x->>'siswa')::integer = 2)
+      or (x->>'kelas' = 'UJI-2' and (x->>'kg')::numeric = 4 and (x->>'siswa')::integer = 1);
+  execute 'reset role';
+  assert n = 2, 'GAGAL: setoran lama ikut pindah ke kelas baru';
 end $$;
 
 rollback;

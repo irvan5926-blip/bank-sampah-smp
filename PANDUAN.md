@@ -101,7 +101,7 @@ Kalau nanti ada perubahan file, unggah ulang lewat **Create new deployment** di 
 ## Langkah 8 — Isi data awal
 
 1. Buka alamat aplikasi, ketik email admin dan kata sandi, lalu **Masuk**.
-2. **Kelola** → isi **harga per kg** tiap jenis sampah → **Simpan Harga**.
+2. **Kelola** → isi **harga per kg** tiap jenis sampah → **Simpan Harga**. Selama harganya masih 0, setoran jenis itu ditolak.
 3. **Kelola** → **Kelola pengguna** → **Impor Siswa**. Salin kolom Nama, Kelas, NIS dari Excel, tempel, pilih kata sandi awal (sama dengan NIS, atau satu untuk semua), lalu **Impor dan Buat Akun**. Maksimal 100 siswa per impor.
 4. **Tambah Pengguna** → pilih **Petugas** untuk siswa petugas (login pakai email).
 5. Bagikan alamat aplikasi ke siswa. Mereka cukup mengetik NIS dan kata sandi awal di halaman login yang sama, lalu sebaiknya langsung mengganti kata sandi.
@@ -135,7 +135,7 @@ Untuk memasang di HP: **Android (Chrome)** pilih menu ⋮ → **Tambahkan ke lay
 
 **Kartu QR siswa:** buka **Kartu QR** di Beranda (atau Kelola) → pilih kelas → **Unduh Kartu (PDF)** → cetak dan gunting. Isi QR hanya NIS siswa (bukan kata sandi). Saat menyetor, petugas membuka **Setor** → **Pindai** → izinkan kamera → arahkan ke kartu; nama siswa langsung terpilih. Siswa yang lupa membawa kartu bisa menunjukkan QR dari menu **Kartu saya** di akunnya. Di HP Android (Chrome) pemindaian paling cepat; di iPhone dan laptop juga bisa, memakai pembaca QR bawaan aplikasi.
 
-**Naik kelas (awal tahun ajaran, khusus admin):** **Kelola → Naik kelas**. Kelas baru sudah diisi otomatis (VII-2 → VIII-2, VIII-2 → IX-2, IX-2 → LULUS *tahun ini*); periksa, ubah atau kosongkan kelas yang tidak berubah, lalu **Simpan Kenaikan Kelas**. Semua kelas diganti sekaligus, dan cadangan data dibuat otomatis lebih dulu. Siswa yang lulus tetap terlihat (kelas *LULUS …*) sampai saldonya ditarik dan akunnya dihapus.
+**Naik kelas (awal tahun ajaran, khusus admin):** **Kelola → Naik kelas**. Kelas baru sudah diisi otomatis (VII-2 → VIII-2, VIII-2 → IX-2, IX-2 → LULUS *tahun ini*); periksa, ubah atau kosongkan kelas yang tidak berubah, lalu **Simpan Kenaikan Kelas**. Semua kelas diganti sekaligus, dan cadangan data dibuat otomatis lebih dulu. Setoran dan penarikan lama tetap tercatat di kelas saat itu. Siswa yang lulus tetap terlihat (kelas *LULUS …*) sampai saldonya ditarik dan akunnya dihapus.
 
 **Struk setoran:** setelah setoran disimpan, ketuk **Struk** untuk melihat buktinya, lalu **WhatsApp** (pilih kontak orang tua atau siswa) atau **Cetak**. Struk setoran lama bisa dibuka dengan mengetuk setoran di Riwayat (halaman siswa, detail saldo, atau Setoran terbaru di Beranda). Siswa juga melihat tanda **Baru** pada setoran yang masuk sejak terakhir mereka membuka aplikasi.
 

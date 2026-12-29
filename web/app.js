@@ -10,9 +10,10 @@
   const kg = (n) => (Number(n) || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " kg";
   const tgl = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
   const angka = (s) => { const v = parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : NaN; };
-  const rupiahInput = (s) => parseInt(String(s || "").replace(/[^\d]/g, ""), 10);
+  // Sen di belakang koma dibuang: "5.000,00" = 5000, bukan 500000.
+  const rupiahInput = (s) => parseInt(String(s || "").trim().replace(/,\d{0,2}$/, "").replace(/[^\d]/g, ""), 10);
   // Tingkat SMP di awal nama kelas: VII-1, 7-1, 7A, VIIA.
-  const POLA_KELAS = /^(VIII|VII|IX|[789])(?![IVX\d])(.*)$/i;
+  const POLA_KELAS = /^((?:VIII|VII|IX)(?![IVX\d])|[789](?!\d))(.*)$/i;
   // Romawi dibaca sebagai angka, supaya IX tidak tampil sebelum VII.
   const kunciKelas = (k) => String(k).trim().replace(POLA_KELAS, (_, t, sisa) => ({ VII: 7, VIII: 8, IX: 9 }[t.toUpperCase()] || t) + sisa);
   const urutKelas = (a, b) => kunciKelas(a).localeCompare(kunciKelas(b), "id", { numeric: true });
@@ -972,7 +973,9 @@
 
   // ------------------------------------------------------------ tarik (admin)
   async function halamanTarik(siswaAwal) {
+    const rute = nomorRute;
     const [daftar, terakhir] = await Promise.all([api.saldo(), api.penarikanTerbaru(5)]);
+    if (rute !== nomorRute) return;   // pengguna sudah pindah halaman
     let pilih = siswaAwal ? daftar.find((s) => s.siswa_id === siswaAwal) || null : null;
     tampil(`${kepala("Tarik saldo", "Penarikan tabungan siswa", "Saldo siswa langsung berkurang setelah penarikan disimpan.")}
       ${ambilKilat()}
@@ -1059,8 +1062,9 @@
           } catch (x) { err.textContent = x.message; $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; return; }
           // Penarikan sudah tersimpan. Kalau memuat ulang gagal, jangan tampilkan seolah penarikan gagal
           // (bisa membuat admin menarik dua kali).
-          kilat = `Berhasil menarik ${rupiah(jumlah)}. Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}.`;
           rayakan(`−${rupiah(jumlah)}`, `Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}`);
+          if (rute !== nomorRute) return;
+          kilat = `Berhasil menarik ${rupiah(jumlah)}. Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}.`;
           try { await halamanTarik(pilih.siswa_id); }
           catch (x) { tampil(`<div class="kilat" role="status">${esc(kilat)}</div><div class="card"><p class="muted" style="margin:0">Penarikan sudah tersimpan, tetapi halaman gagal dimuat ulang: ${esc(x.message)}</p>
             <a class="btn btn-garis" href="#/beranda">Ke Beranda</a></div>`); kilat = ""; }
