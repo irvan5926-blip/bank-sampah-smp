@@ -6,7 +6,7 @@ Aplikasi ini terdiri dari tiga bagian, semuanya memakai layanan gratis:
 |---|---|---|
 | Database dan login | Supabase | `supabase/schema.sql`, `supabase/admin-pertama.sql` |
 | Fungsi kelola pengguna (khusus admin) | Supabase Edge Functions | `supabase/functions/kelola-pengguna/index.ts` |
-| Tampilan aplikasi | Cloudflare Pages | `web/` |
+| Tampilan aplikasi | Vercel | `web/` |
 
 Perkiraan waktu setup: 45–60 menit. Cukup pakai laptop dan browser, tidak perlu memasang program apa pun.
 
@@ -89,14 +89,11 @@ window.APP_CONFIG = {
 >
 > `DOMAIN_SISWA` dibiarkan saja. Siswa login dengan NIS, dan di balik layar NIS diubah menjadi alamat seperti `240001@siswa.banksampah.example`. Alamat ini tidak pernah dikirimi email.
 
-## Langkah 7 — Online-kan di Cloudflare Pages
+## Langkah 7 — Online-kan di Vercel
 
-1. Buka **dash.cloudflare.com**, daftar gratis.
-2. **Workers & Pages** → **Create** → tab **Pages** → **Upload assets**.
-3. Beri nama proyek, misalnya `bank-sampah-smp`. Alamatnya menjadi `https://bank-sampah-smp.pages.dev`.
-4. Seret **isi folder `web`** ke kotak unggah, lalu klik **Deploy site**.
+Aplikasi tayang di **https://bank-sampah-smp.vercel.app** dari folder `web` (pengaturan **Root Directory** = `web`).
 
-Kalau nanti ada perubahan file, unggah ulang lewat **Create new deployment** di proyek yang sama.
+Penayangan otomatis dari GitHub sedang nonaktif. Setelah ada perubahan file, unggah ke GitHub, lalu jalankan `vercel deploy --prod` dari folder proyek.
 
 ## Langkah 8 — Isi data awal
 
@@ -185,7 +182,7 @@ Siswa juga bisa mengunduh **buku tabungan PDF** miliknya sendiri. Admin dan petu
 | "Belum terdaftar" setelah login | Akun ada di Authentication, tetapi belum dijalankan `admin-pertama.sql` atau belum dibuat lewat menu Pengguna |
 | Aplikasi tidak bisa dibuka setelah libur panjang | Proyek Supabase gratis bisa dijeda kalau lama tidak dipakai. Ping otomatis di `.github/workflows/jaga-supabase.yml` mencegahnya (Senin & Kamis). Kalau tetap terjeda: buka dashboard Supabase, klik **Restore project** (data tidak hilang), lalu cek tab **Actions** di GitHub — aktifkan lagi workflow-nya bila dimatikan GitHub |
 
-Batas paket gratis Supabase dan Cloudflare bisa berubah. Cek halaman harga masing-masing sebelum dipakai. Untuk satu sekolah, kapasitasnya umumnya lebih dari cukup. Unduh laporan Excel setiap akhir bulan sebagai cadangan.
+Batas paket gratis Supabase dan Vercel bisa berubah. Cek halaman harga masing-masing sebelum dipakai. Untuk satu sekolah, kapasitasnya umumnya lebih dari cukup. Unduh laporan Excel setiap akhir bulan sebagai cadangan.
 
 ## Struktur file
 
@@ -198,7 +195,7 @@ bank-sampah-smp/
 │   ├── uji.sql                      uji aturan saldo (aman, tidak mengubah data)
 │   └── functions/kelola-pengguna/
 │       └── index.ts                 tempel di Edge Functions (Langkah 5)
-└── web/                             unggah isi folder ini ke Cloudflare (Langkah 7)
+└── web/                             ditayangkan di Vercel (Langkah 7)
     ├── index.html
     ├── config.js                    ← isi URL dan kunci Supabase
     ├── app.js                       tampilan dan alur aplikasi

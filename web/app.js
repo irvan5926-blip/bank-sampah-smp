@@ -9,7 +9,8 @@
   const rupiah = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
   const kg = (n) => (Number(n) || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " kg";
   const tgl = (d) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-  const angka = (s) => { const v = parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : NaN; };
+  // Kalau ada koma, titik adalah pemisah ribuan: "1.250,5" = 1250.5.
+  const angka = (s) => { s = String(s || "").replace(/\s/g, ""); if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); const v = parseFloat(s); return isFinite(v) ? v : NaN; };
   // Sen di belakang koma dibuang: "5.000,00" = 5000, bukan 500000.
   const rupiahInput = (s) => parseInt(String(s || "").trim().replace(/,\d{0,2}$/, "").replace(/[^\d]/g, ""), 10);
   // Tingkat SMP di awal nama kelas: VII-1, 7-1, 7A, VIIA.
@@ -305,7 +306,7 @@
   function pasangStruk(akar, daftar, tambahan) {
     $$("[data-struk]", akar).forEach((b) => b.onclick = () => {
       const r = daftar.find((x) => x.id === b.dataset.struk);
-      if (r) bukaStruk({ ...r, ...(tambahan || {}) });
+      if (r) bukaStruk({ ...r, ...(tambahan || {}), kelas: r.kelas || (tambahan || {}).kelas });
     });
   }
   const awalBulan = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
@@ -868,6 +869,7 @@
 
   // ------------------------------------------------------------ setor
   async function halamanSetor(siswaAwal) {
+    const rute = nomorRute;
     const [jenis, daftar] = await Promise.all([api.jenis(), api.saldo()]);
     let pilihSiswa = siswaAwal ? daftar.find((s) => s.siswa_id === siswaAwal) || null : null;
     let pilihJenis = null;
@@ -913,6 +915,7 @@
     }
     // Tandai langkah yang sudah lengkap; tombol simpan menampilkan nilainya.
     function tahap() {
+      if (rute !== nomorRute) return;   // pengguna sudah pindah halaman
       const b = angka($("#berat").value), j = jenis.find((x) => x.id === pilihJenis);
       const ok = [!!pilihSiswa, !!pilihJenis, b > 0], aktif = ok.indexOf(false);
       $$("[data-tahap]").forEach((li, i) => { li.classList.toggle("selesai", ok[i]); li.classList.toggle("aktif", i === aktif); });
@@ -958,6 +961,7 @@
         const beratKg = Math.round(berat * 100) / 100;
         const hasil = await api.setor({ siswa_id: pilihSiswa.siswa_id, jenis_id: pilihJenis, berat_kg: beratKg });
         rayakan(`+${rupiah(hasil.nilai)}`, `${pilihSiswa.nama} · ${kg(berat)} tersimpan`);
+        if (rute !== nomorRute) return;
         pilihSiswa.saldo += hasil.nilai;
         const struk = { ...hasil, nama: pilihSiswa.nama, kelas: pilihSiswa.kelas, nis: pilihSiswa.nis,
           jenis: jenis.find((x) => x.id === pilihJenis).nama, berat_kg: beratKg, saldo: pilihSiswa.saldo };
@@ -966,7 +970,9 @@
           <button type="button" class="btn btn-garis" id="lihat-struk">Struk</button></section>`;
         $("#lihat-struk").onclick = () => bukaStruk(struk);
         pilihSiswa = null; gambarSiswa(); cari.value = ""; $("#berat").value = ""; hitung();
-      } catch (e) { err.textContent = e.message; }
+      } catch (e) {
+        if (rute !== nomorRute) toast(`Setoran ${pilihSiswa.nama}: ${e.message}`, true); else err.textContent = e.message;
+      }
       finally { sibuk(tombol, false); tahap(); }
     };
   }
@@ -1059,7 +1065,10 @@
           sibuk(e.target, true, "Memproses…"); $("#konf-batal").disabled = true;
           try {
             await api.tarik({ siswa_id: pilih.siswa_id, jumlah, keterangan: $("#ket").value.trim() });
-          } catch (x) { err.textContent = x.message; $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; return; }
+          } catch (x) {
+            if (rute !== nomorRute) return toast(`Penarikan ${pilih.nama}: ${x.message}`, true);
+            err.textContent = x.message; $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; return;
+          }
           // Penarikan sudah tersimpan. Kalau memuat ulang gagal, jangan tampilkan seolah penarikan gagal
           // (bisa membuat admin menarik dua kali).
           rayakan(`−${rupiah(jumlah)}`, `Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}`);
@@ -1169,6 +1178,8 @@
       <div class="donat-tengah"><b id="donat-nilai">${esc(kg(lap.ringkas.totalKg))}</b><span id="donat-label">total sampah</span></div></div>`;
   }
 
+  // Firefox di laptop tidak punya pemilih bulan: pakai pemilih tanggal.
+  const ADA_PILIH_BULAN = (() => { const i = document.createElement("input"); i.type = "month"; return i.type === "month"; })();
   const JENIS_REKAP = { hari: "Harian", minggu: "Mingguan", bulan: "Bulanan", tahun: "Tahunan" };
   async function halamanRekap() {
     const now = new Date(), L0 = window.Laporan;
@@ -1200,9 +1211,9 @@
     const inputPeriode = jenis === "tahun"
       ? `<select id="bulan" aria-label="Pilih tahun">${Array.from({ length: 10 }, (_, i) => thIni - i).concat(dari.getFullYear() < thIni - 9 ? [dari.getFullYear()] : [])
           .map((t) => `<option value="${t}-01-01"${t === dari.getFullYear() ? " selected" : ""}>${t}</option>`).join("")}</select>`
-      : jenis === "bulan"
+      : jenis === "bulan" && ADA_PILIH_BULAN
         ? `<input id="bulan" type="month" value="${kodeTgl(dari).slice(0, 7)}" max="${kodeTgl(now).slice(0, 7)}" aria-label="Pilih bulan">`
-        : `<input id="bulan" type="date" value="${kodeTgl(jenis === "hari" ? dari : tgl)}" max="${kodeTgl(now)}" aria-label="${jenis === "hari" ? "Pilih tanggal" : "Pilih salah satu hari di minggu itu"}">`;
+        : `<input id="bulan" type="date" value="${kodeTgl(jenis === "hari" ? dari : tgl)}" max="${kodeTgl(now)}" aria-label="${jenis === "hari" ? "Pilih tanggal" : `Pilih salah satu hari di ${jenis} itu`}">`;
     const SATUAN = { hari: "Hari", minggu: "Minggu", bulan: "Bulan", tahun: "Tahun" }[jenis];
     const daftarKelas = Array.from(new Set(saldo.map((s) => s.kelas).filter(Boolean))).sort(urutKelas);
     const kelasLap = daftarKelas.includes(sessionGet("kelasLaporan")) ? sessionGet("kelasLaporan") : "";
@@ -1444,7 +1455,11 @@
         if (baru) { await api.buatPengguna({ ...d, peran }); kilat = `Akun ${d.nama} (${NAMA_PERAN[peran]}) dibuat.`; }
         else {
           if (!diriSendiri && u.peran !== "siswa") d.peran = peran;
+          // Kata sandi sendiri diganti lewat sesi ini, supaya admin tidak ikut keluar.
+          const sandiSendiri = diriSendiri && d.password;
+          if (sandiSendiri) delete d.password;
           await api.ubahPengguna({ id: u.id, ...d });
+          if (sandiSendiri) await api.gantiSandi(sandiSendiri);
           kilat = `Perubahan untuk ${d.nama} disimpan.`;
           if (diriSendiri) pengguna.nama = d.nama;
         }
@@ -1498,18 +1513,20 @@
     $("#form-impor").onsubmit = async (ev) => {
       ev.preventDefault();
       const err = $("#err"); err.textContent = ""; $("#hasil-impor").innerHTML = "";
-      const baris = $("#impor").value.split(/\r?\n/).map((b) => b.trim()).filter(Boolean);
+      const baris = $("#impor").value.split(/\r?\n/).map((b, i) => ({ teks: b.trim(), no: i + 1 })).filter((b) => b.teks);
       // Baris judul yang ikut tersalin dari Excel ("Nama, Kelas, NIS") dilewati, jangan jadi akun.
-      if (baris.length && /^nama\b.*\bkelas\b.*\bnis\b/i.test(baris[0])) baris.shift();
+      if (baris.length && /^nama\b.*\bkelas\b.*\bnis\b/i.test(baris[0].teks)) baris.shift();
       if (!baris.length) { err.textContent = "Tempel daftar siswa dulu."; return; }
       if (baris.length > 100) { err.textContent = `Ada ${baris.length} baris. Maksimal 100 sekali impor; bagi menjadi beberapa kali.`; return; }
       const sandiSama = $("#sandi-sama").value;
       if (mode === "sama" && sandiSama.length < 6) { err.textContent = "Kata sandi minimal 6 karakter."; return $("#sandi-sama").focus(); }
       const salah = [];
-      const daftar = baris.map((b, i) => {
-        const [nama, kelas, nis] = b.split(b.includes("\t") ? "\t" : /;|,/).map((x) => (x || "").trim());
-        if (!nama || !kelas || !nis) salah.push(`baris ${i + 1} belum lengkap`);
-        else if (mode === "nis" && nis.length < 6) salah.push(`baris ${i + 1}: NIS kurang dari 6 karakter, pakai "Satu untuk semua"`);
+      const daftar = baris.map(({ teks: b, no }) => {
+        const [nama, kelas, nis, ...lebih] = b.split(b.includes("\t") ? "\t" : /;|,/).map((x) => (x || "").trim());
+        if (!nama || !kelas || !nis) salah.push(`baris ${no} belum lengkap`);
+        // Kolom "No" yang ikut tersalin menggeser semuanya: nama jadi "1" dan kelas jadi NIS.
+        else if (lebih.some(Boolean) || /^\d+$/.test(nama) || /^\d{4,}$/.test(kelas)) salah.push(`baris ${no}: urutannya harus Nama, Kelas, NIS tanpa kolom lain`);
+        else if (mode === "nis" && nis.length < 6) salah.push(`baris ${no}: NIS kurang dari 6 karakter, pakai "Satu untuk semua"`);
         return { nama, kelas, nis, password: mode === "nis" ? nis : sandiSama };
       });
       if (salah.length) { err.textContent = salah.slice(0, 4).join("; ") + (salah.length > 4 ? "; …" : "") + "."; return; }
@@ -1517,13 +1534,14 @@
       sibuk(tombol, true, `Membuat ${daftar.length} akun…`);
       try {
         const r = await api.buatBanyakSiswa(daftar);
+        toast(`${r.berhasil} akun siswa dibuat${r.gagal.length ? `, ${r.gagal.length} gagal` : ""}`, r.gagal.length > 0);
+        if (!ev.target.isConnected) return;
         $("#hasil-impor").innerHTML = `<section class="card" role="status"><h2>Hasil impor</h2>
           <div><b style="color:var(--hijau)">${r.berhasil} akun dibuat</b>${r.gagal.length ? `, <b style="color:var(--merah)">${r.gagal.length} gagal</b>` : ""}.</div>
-          ${r.gagal.map((g) => `<div class="small">Baris ${g.baris}${g.nis ? " (NIS " + esc(g.nis) + ")" : ""}: ${esc(g.alasan)}</div>`).join("")}
+          ${r.gagal.map((g) => `<div class="small">Baris ${baris[g.baris - 1].no}${g.nis ? " (NIS " + esc(g.nis) + ")" : ""}: ${esc(g.alasan)}</div>`).join("")}
           <a class="btn btn-garis" href="#/pengguna">Lihat daftar pengguna</a></section>`;
         if (!r.gagal.length) ev.target.reset();
-        toast(`${r.berhasil} akun siswa dibuat`);
-      } catch (e) { err.textContent = e.message; }
+      } catch (e) { if (ev.target.isConnected) err.textContent = e.message; else toast("Impor siswa: " + e.message, true); }
       finally { sibuk(tombol, false); }
     };
   }
@@ -1637,7 +1655,7 @@
     $$("[data-unduh-cadangan]").forEach((b) => b.onclick = async () => {
       b.disabled = true;
       try {
-        const [c, jenis] = await Promise.all([api.isiCadangan(Number(b.dataset.unduhCadangan)), api.jenis(), window.Laporan.siapkan()]);
+        const [c, jenis] = await Promise.all([api.isiCadangan(Number(b.dataset.unduhCadangan)), api.jenis(true), window.Laporan.siapkan()]);
         const w = new Date(c.dibuat_pada), dua = (n) => String(n).padStart(2, "0");
         const nama = `Cadangan-Bank-Sampah-${w.getFullYear()}-${dua(w.getMonth() + 1)}-${dua(w.getDate())}-${dua(w.getHours())}${dua(w.getMinutes())}${c.jenis === "hapus-siswa" ? "-" + namaFile((c.keterangan || "siswa").split(" · ")[0]) : ""}.xlsx`;
         window.Laporan.unduh(window.Laporan.excelCadangan(c, CFG, jenis), nama);
@@ -1768,7 +1786,16 @@
       const b = $("#banner"); b.hidden = false;
       b.textContent = "Mode demo: data contoh, tersimpan di browser ini saja.";
     }
-    try { pengguna = await api.sesi(); } catch (e) { pengguna = null; }
+    try { pengguna = await api.sesi(); }
+    catch (e) {
+      // Sinyal putus bukan berarti harus masuk ulang.
+      if (/koneksi/i.test(e.message)) {
+        tampil(`<div class="card"><h2>Tidak ada koneksi internet</h2><p class="muted">Periksa sinyal, lalu coba lagi. Anda tidak perlu masuk ulang.</p><button type="button" class="btn btn-hijau" id="muat-ulang">Coba lagi</button></div>`);
+        $("#muat-ulang").onclick = () => location.reload();
+        return;
+      }
+      pengguna = null;
+    }
     // Sesi tidak berlaku lagi (mis. akun dihapus, keluar di tab lain): kembali ke halaman masuk,
     // jangan tampilkan daftar kosong seolah data hilang.
     $("#keluar-atas").onclick = keluar;

@@ -219,50 +219,51 @@ alter table public.jenis_sampah enable row level security;
 alter table public.setoran      enable row level security;
 alter table public.penarikan    enable row level security;
 
+-- (select fungsi()) dihitung sekali per permintaan, bukan sekali per baris.
 -- pengguna: tiap orang melihat akunnya sendiri, admin melihat semua.
 -- Tambah/ubah/hapus akun hanya lewat fungsi kelola-pengguna.
 drop policy if exists "pengguna: baca" on public.pengguna;
 create policy "pengguna: baca" on public.pengguna for select
-  using (id = (select auth.uid()) or public.is_admin());
+  using (id = (select auth.uid()) or (select public.is_admin()));
 
 drop policy if exists "siswa: baca"       on public.siswa;
 drop policy if exists "siswa: admin ubah" on public.siswa;
 create policy "siswa: baca" on public.siswa for select
-  using (public.is_petugas() or id = public.siswa_saya());
+  using ((select public.is_petugas()) or id = (select public.siswa_saya()));
 create policy "siswa: admin ubah" on public.siswa for update
-  using (public.is_admin()) with check (public.is_admin());
+  using ((select public.is_admin())) with check ((select public.is_admin()));
 
 drop policy if exists "jenis: baca"       on public.jenis_sampah;
 drop policy if exists "jenis: admin ubah" on public.jenis_sampah;
 drop policy if exists "jenis: admin tambah" on public.jenis_sampah;
 create policy "jenis: baca" on public.jenis_sampah for select
-  using (public.peran_saya() is not null);
+  using ((select public.peran_saya()) is not null);
 -- Jenis sampah tidak dihapus (riwayat setoran memakainya), cukup dinonaktifkan.
 create policy "jenis: admin tambah" on public.jenis_sampah for insert
-  with check (public.is_admin());
+  with check ((select public.is_admin()));
 create policy "jenis: admin ubah" on public.jenis_sampah for update
-  using (public.is_admin()) with check (public.is_admin());
+  using ((select public.is_admin())) with check ((select public.is_admin()));
 
 drop policy if exists "setoran: baca"        on public.setoran;
 drop policy if exists "setoran: tambah"      on public.setoran;
 drop policy if exists "setoran: admin hapus" on public.setoran;
 create policy "setoran: baca" on public.setoran for select
-  using (public.is_petugas() or siswa_id = public.siswa_saya());
+  using ((select public.is_petugas()) or siswa_id = (select public.siswa_saya()));
 create policy "setoran: tambah" on public.setoran for insert
-  with check (public.is_petugas());
+  with check ((select public.is_petugas()));
 create policy "setoran: admin hapus" on public.setoran for delete
-  using (public.is_admin());
+  using ((select public.is_admin()));
 
 -- Tarik saldo hanya oleh admin.
 drop policy if exists "penarikan: baca"         on public.penarikan;
 drop policy if exists "penarikan: admin tambah" on public.penarikan;
 drop policy if exists "penarikan: admin hapus"  on public.penarikan;
 create policy "penarikan: baca" on public.penarikan for select
-  using (public.is_petugas() or siswa_id = public.siswa_saya());
+  using ((select public.is_petugas()) or siswa_id = (select public.siswa_saya()));
 create policy "penarikan: admin tambah" on public.penarikan for insert
-  with check (public.is_admin());
+  with check ((select public.is_admin()));
 create policy "penarikan: admin hapus" on public.penarikan for delete
-  using (public.is_admin());
+  using ((select public.is_admin()));
 
 -- ---------- Naik kelas & papan peringkat ----------------------------
 

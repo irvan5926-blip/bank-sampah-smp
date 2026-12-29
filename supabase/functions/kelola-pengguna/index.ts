@@ -108,9 +108,15 @@ Deno.serve(async (req) => {
 
     switch (body.aksi) {
       case "list": {
-        const { data: rows, error } = await db.from("pengguna")
-          .select("id,nama,peran,siswa_id,siswa(nis,kelas,aktif)").order("nama");
-        if (error) throw error;
+        // API hanya mengirim 1000 baris sekali jalan.
+        const rows = [];
+        for (let dari = 0; ; dari += 1000) {
+          const { data, error } = await db.from("pengguna")
+            .select("id,nama,peran,siswa_id,siswa(nis,kelas,aktif)").order("nama").order("id").range(dari, dari + 999);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
         const email = new Map<string, string>();
         for (let page = 1; ; page++) {
           const { data, error: le } = await db.auth.admin.listUsers({ page, perPage: 1000 });
@@ -210,6 +216,11 @@ Deno.serve(async (req) => {
         if (error) throw error;
         if (!lama) throw new Gagal("Akun tidak ditemukan.");
 
+        // Akun login dihapus dulu: kalau langkah berikutnya gagal, data siswa masih utuh
+        // dan akunnya bisa dibuat ulang. Urutan sebaliknya meninggalkan login tanpa data.
+        const { error: de } = await db.auth.admin.deleteUser(id);
+        if (de) throw de;
+
         // Akun siswa: SELURUH datanya ikut dihapus permanen (setoran,
         // penarikan, data siswa) dalam satu transaksi di database.
         let pesanHapus = "Akun dihapus.";
@@ -218,8 +229,6 @@ Deno.serve(async (req) => {
           if (he) throw he;
           pesanHapus = `Akun dan seluruh data siswa dihapus (${h?.setoran ?? 0} setoran, ${h?.penarikan ?? 0} penarikan).`;
         }
-        const { error: de } = await db.auth.admin.deleteUser(id);
-        if (de) throw de;
         return json({ pesan: pesanHapus });
       }
 

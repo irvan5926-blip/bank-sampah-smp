@@ -469,17 +469,23 @@
   }
   function donat(pdf, lap, x, y) {
     const cx = x + 66, cy = y + 70, r1 = 62, r0 = 38;
+    // Keterangan hanya muat 6 baris: sisanya digabung supaya totalnya tetap 100%.
+    let jenis = lap.perJenis;
+    if (jenis.length > 6) {
+      const jumlah = (k) => jenis.slice(5).reduce((t, j) => t + j[k], 0);
+      jenis = jenis.slice(0, 5).concat({ nama: "Lainnya", kg: jumlah("kg"), nilai: jumlah("nilai"), porsi: jumlah("porsi"), warna: "#9AA89F" });
+    }
     let a = 0;
-    if (!lap.perJenis.length) pdf.irisan(cx, cy, r0, r1, 0, Math.PI * 2, "#E3ECDD");
-    lap.perJenis.forEach((j) => {
+    if (!jenis.length) pdf.irisan(cx, cy, r0, r1, 0, Math.PI * 2, "#E3ECDD");
+    jenis.forEach((j) => {
       const b = a + j.porsi * Math.PI * 2;
-      pdf.irisan(cx, cy, r0, r1, a, Math.max(a + 0.001, b - (lap.perJenis.length > 1 ? 0.025 : 0)), j.warna);
+      pdf.irisan(cx, cy, r0, r1, a, Math.max(a + 0.001, b - (jenis.length > 1 ? 0.025 : 0)), j.warna);
       a = b;
     });
     pdf.teks(kg(lap.ringkas.totalKg), cx, cy + 2, { size: 11, tebal: true, warna: HIJAU, rata: "tengah" });
     pdf.teks("total", cx, cy + 13, { size: 7.5, warna: ABU, rata: "tengah" });
     let ly = y + 22;
-    lap.perJenis.slice(0, 6).forEach((j) => {
+    jenis.forEach((j) => {
       pdf.kotak(x + 146, ly - 7.5, 9, 9, j.warna, 2);
       pdf.teks(j.nama, x + 160, ly, { size: 8.5, tebal: true, maks: 52 });
       pdf.teks(persen(j.porsi), x + 248, ly, { size: 8.5, tebal: true, warna: HIJAU, rata: "kanan" });
@@ -491,12 +497,12 @@
     const data = lap.perKelas.slice(0, 6), maks = Math.max(...data.map((k) => k.kg), 0.001);
     let by = y + 14;
     data.forEach((k, i) => {
-      pdf.teks(k.nama, x, by + 8, { size: 8.5, tebal: true, maks: 46 });
-      const lb = w - 50 - 56, bw = Math.max(3, (k.kg / maks) * lb);
-      pdf.kotak(x + 50, by, lb, 11, "#EEF3EA", 5.5);
-      pdf.kotak(x + 50, by, bw, 11, i === 0 ? KUNING : HIJAU_MUDA, 5.5);
+      pdf.teks(k.nama, x, by + 8, { size: 8.5, tebal: true, maks: 56 });
+      const lb = w - 60 - 56, bw = Math.max(3, (k.kg / maks) * lb);
+      pdf.kotak(x + 60, by, lb, 11, "#EEF3EA", 5.5);
+      pdf.kotak(x + 60, by, bw, 11, i === 0 ? KUNING : HIJAU_MUDA, 5.5);
       pdf.teks(kg(k.kg), x + w, by + 8.5, { size: 8.5, tebal: true, warna: HIJAU, rata: "kanan" });
-      pdf.teks(`${k.siswa} siswa · ${k.setoran} setoran`, x + 50, by + 20, { size: 6.8, warna: ABU });
+      pdf.teks(`${k.siswa} siswa · ${k.setoran} setoran`, x + 60, by + 20, { size: 6.8, warna: ABU });
       by += 25;
     });
     if (!data.length) pdf.teks("Belum ada data.", x, by + 8, { size: 8.5, warna: ABU });
@@ -560,8 +566,8 @@
     tabel(pdf, st, [
       { judul: "No", lebar: 26, ambil: (_, i) => String(i + 1) },
       { judul: "Tanggal", lebar: 88, ambil: (s) => tglJam(s.waktu) },
-      { judul: "Nama", lebar: 116, ambil: (s) => s.nama, tebal: true },
-      { judul: "Kelas", lebar: 44, ambil: (s) => s.kelas },
+      { judul: "Nama", lebar: 100, ambil: (s) => s.nama, tebal: true },
+      { judul: "Kelas", lebar: 60, ambil: (s) => s.kelas },
       { judul: "Jenis", lebar: 52, ambil: (s) => s.jenis },
       { judul: "Berat", lebar: 56, ambil: (s) => kg(s.berat_kg, 2), rata: "kanan" },
       { judul: "Nilai", lebar: 64, ambil: (s) => rupiah(s.nilai), rata: "kanan" },
@@ -573,8 +579,8 @@
       tabel(pdf, st, [
         { judul: "No", lebar: 26, ambil: (_, i) => String(i + 1) },
         { judul: "Tanggal", lebar: 88, ambil: (s) => tglJam(s.waktu) },
-        { judul: "Nama", lebar: 122, ambil: (s) => s.nama, tebal: true },
-        { judul: "Kelas", lebar: 44, ambil: (s) => s.kelas },
+        { judul: "Nama", lebar: 106, ambil: (s) => s.nama, tebal: true },
+        { judul: "Kelas", lebar: 60, ambil: (s) => s.kelas },
         { judul: "Keterangan", lebar: 92, ambil: (s) => s.keterangan || "-" },
         { judul: "Jumlah", lebar: 70, ambil: (s) => rupiah(s.nilai), rata: "kanan", warna: () => "#B3261E" },
         { judul: "Dicatat oleh", lebar: LK - 442, ambil: (s) => s.petugas || "-" }
@@ -584,8 +590,8 @@
     judulTabel(pdf, st, "Saldo seluruh siswa", `Posisi saldo saat laporan dibuat (${tglPendek(lap.dibuat)}).`);
     tabel(pdf, st, [
       { judul: "No", lebar: 30, ambil: (_, i) => String(i + 1) },
-      { judul: "Nama", lebar: 150, ambil: (s) => s.nama, tebal: true },
-      { judul: "Kelas", lebar: 52, ambil: (s) => s.kelas },
+      { judul: "Nama", lebar: 142, ambil: (s) => s.nama, tebal: true },
+      { judul: "Kelas", lebar: 60, ambil: (s) => s.kelas },
       { judul: "Total sampah", lebar: 76, ambil: (s) => kg(s.total_kg, 2), rata: "kanan" },
       { judul: "Total setoran", lebar: 76, ambil: (s) => rupiah(s.total_nilai), rata: "kanan" },
       { judul: "Ditarik", lebar: 66, ambil: (s) => rupiah(s.total_tarik), rata: "kanan" },
@@ -1056,7 +1062,7 @@
     B.beku = 5; B.judulCetak = 5;
     const urutSetor = setoran.slice().sort((a, b) => waktu(a) - waktu(b));
     tabelX(B, 4, ["No", "Tanggal", "Nama", "Kelas", "NIS", "Jenis", "Berat", "Harga/kg", "Nilai", "Dicatat oleh"],
-      urutSetor.map((r, i) => [i + 1, waktu(r), nm(r.siswa_id, "nama"), nm(r.siswa_id, "kelas"), nm(r.siswa_id, "nis"),
+      urutSetor.map((r, i) => [i + 1, waktu(r), nm(r.siswa_id, "nama"), r.kelas || nm(r.siswa_id, "kelas"), nm(r.siswa_id, "nis"),
         jenis.get(Number(r.jenis_id)) || "Jenis " + r.jenis_id, Number(r.berat_kg) || 0, Number(r.harga_per_kg) || 0, Number(r.nilai) || 0, r.petugas_nama || "-"]),
       ["no", "tgl", "tebal", "teks", "teks", "teks", "kg", "rp", "rp", "teks"], ["", "", "Total", "", "", "", "SUM", "", "SUM", ""], "Tidak ada setoran.");
     if (urutSetor.length) B.filter = `A5:J${5 + urutSetor.length}`;
@@ -1067,7 +1073,7 @@
     C.beku = 5; C.judulCetak = 5;
     const urutTarik = penarikan.slice().sort((a, b) => waktu(a) - waktu(b));
     tabelX(C, 4, ["No", "Tanggal", "Nama", "Kelas", "NIS", "Jumlah", "Keterangan", "Dicatat oleh"],
-      urutTarik.map((r, i) => [i + 1, waktu(r), nm(r.siswa_id, "nama"), nm(r.siswa_id, "kelas"), nm(r.siswa_id, "nis"),
+      urutTarik.map((r, i) => [i + 1, waktu(r), nm(r.siswa_id, "nama"), r.kelas || nm(r.siswa_id, "kelas"), nm(r.siswa_id, "nis"),
         Number(r.jumlah) || 0, r.keterangan || "-", r.petugas_nama || "-"]),
       ["no", "tgl", "tebal", "teks", "teks", "rp", "teks", "teks"], ["", "", "Total", "", "", "SUM", "", ""], "Tidak ada penarikan.");
     if (urutTarik.length) C.filter = `A5:H${5 + urutTarik.length}`;

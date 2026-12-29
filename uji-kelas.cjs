@@ -14,4 +14,6 @@ assert.deepStrictEqual(["9A", "7B", "8A", "7A"].sort(urutKelas), ["7A", "7B", "8
 const rupiahInput = new Function(potong(/const rupiahInput.*/) + "\nreturn rupiahInput;")();
 for (const [isi, hasil] of [["5.000,00", 5000], ["5.000", 5000], ["5,000", 5000], ["Rp 12.500,-", 12500], ["5000,", 5000]])
   assert.strictEqual(rupiahInput(isi), hasil, isi);
+const angka = new Function(potong(/const angka = .*/) + "\nreturn angka;")();
+for (const [isi, hasil] of [["1,5", 1.5], ["1.5", 1.5], ["1.250,5", 1250.5], ["2", 2]]) assert.strictEqual(angka(isi), hasil, isi);
 console.log("SEMUA UJI LULUS");

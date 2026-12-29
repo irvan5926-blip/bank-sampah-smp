@@ -22,8 +22,8 @@
     if (/Email not confirmed/i.test(msg)) return "Akun belum dikonfirmasi. Minta admin memeriksa akun ini.";
     if (PUTUS.test(msg)) return "Tidak ada koneksi internet. Coba lagi.";
     if (/rate limit/i.test(msg)) return "Terlalu banyak percobaan masuk. Tunggu beberapa menit.";
+    if (/duplicate key.*jenis_sampah/i.test(msg)) return "Jenis sampah dengan nama itu sudah ada.";   // sebelum "nis": je-nis
     if (/duplicate key.*nis/i.test(msg)) return "NIS sudah dipakai siswa lain.";
-    if (/duplicate key.*jenis_sampah/i.test(msg)) return "Jenis sampah dengan nama itu sudah ada.";
     if (/already been registered|already registered|email_exists/i.test(msg)) return "Email atau NIS sudah terdaftar.";
     if (/Password should be at least|weak_password/i.test(msg)) return "Kata sandi minimal 6 karakter.";
     if (/same_password|should be different/i.test(msg)) return "Kata sandi baru harus berbeda dari yang lama.";
@@ -45,7 +45,7 @@
     }
     // Sinyal bisa putus setelah data tersimpan, jadi jangan menyuruh langsung mengulang.
     function okCatat(res, tempatCek) {
-      if (res.error && PUTUS.test(res.error.message)) throw new Error("Koneksi terputus. Catatan ini mungkin sudah tersimpan. Cek " + tempatCek + " dulu sebelum mengulang.");
+      if (res.error && PUTUS.test(res.error.message)) throw new Error("Koneksi terputus. Perubahan mungkin sudah tersimpan. Cek " + tempatCek + " dulu sebelum mengulang.");
       return ok(res);
     }
     async function semua(buatQuery) {
@@ -71,7 +71,7 @@
     const api = {
       mode: "supabase",
       async sesi() {
-        const { data } = await sb.auth.getSession();
+        const data = ok(await sb.auth.getSession());
         if (!data.session) return null;
         const user = data.session.user;
         const p = ok(await sb.from("pengguna").select("nama,peran,siswa_id").eq("id", user.id).maybeSingle());
@@ -145,7 +145,7 @@
         const d = ok(await sb.from("penarikan").delete().eq("id", id).select("id"));
         if (!d.length) throw new Error("Penarikan tidak ditemukan, atau hanya admin yang boleh membatalkan penarikan.");
       },
-      async naikKelas(peta) { return Number(ok(await sb.rpc("naik_kelas", { peta }))) || 0; },
+      async naikKelas(peta) { return Number(okCatat(await sb.rpc("naik_kelas", { peta }), "kelas siswa di menu Saldo")) || 0; },
       async peringkat(dari, sampai) {
         const d = ok(await sb.rpc("peringkat", { p_dari: dari.toISOString(), p_sampai: sampai.toISOString(), p_batas: 10 }));
         if (!d) return { siswa: [], kelas: [], saya: null, peserta: 0 };
@@ -164,7 +164,7 @@
       async pulihkanSiswa(id) { return ok(await sb.rpc("pulihkan_siswa", { p_id: id })); },
       async riwayat(siswa_id) {
         const [a, b] = await Promise.all([
-          sb.from("setoran").select("id,berat_kg,nilai,harga_per_kg,dibuat_pada,petugas_nama,jenis_sampah(nama)")
+          sb.from("setoran").select("id,berat_kg,nilai,harga_per_kg,dibuat_pada,petugas_nama,kelas,jenis_sampah(nama)")
             .eq("siswa_id", siswa_id).order("dibuat_pada", { ascending: false }).limit(1000),
           sb.from("penarikan").select("id,jumlah,keterangan,dibuat_pada,petugas_nama")
             .eq("siswa_id", siswa_id).order("dibuat_pada", { ascending: false }).limit(1000)
@@ -195,10 +195,14 @@
         const { data: res, error } = await sb.functions.invoke("kelola-pengguna", { body: { aksi, ...(data || {}) } });
         if (error) {
           let m = error.message || "";
-          try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (e) { /* abaikan */ }
-          if (/Failed to send a request|FunctionsFetchError|not found/i.test(m)) {
-            m = "Fungsi kelola-pengguna belum terpasang di Supabase. Lihat langkah 5 di panduan.";
+          if (/Failed to send a request/i.test(m)) {
+            throw new Error(aksi === "list" ? "Tidak ada koneksi internet. Coba lagi."
+              : "Koneksi terputus. Perubahan mungkin sudah tersimpan. Cek daftar pengguna dulu sebelum mengulang.");
           }
+          try { const b = await error.context.json(); m = b.error || b.message || b.msg || m; } catch (e) { /* abaikan */ }
+          if (error.context && error.context.status === 404) m = "Fungsi kelola-pengguna belum terpasang di Supabase. Lihat langkah 5 di panduan.";
+          else if (/Invalid JWT/i.test(m)) m = "Server menolak sesi ini. Keluar lalu masuk lagi.";
+          else if (/non-2xx/i.test(m)) m = "Server sedang bermasalah. Coba lagi beberapa menit lagi.";
           throw new Error(terjemahError(m));
         }
         if (res && res.error) throw new Error(res.error);
