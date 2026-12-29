@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Uji aturan saldo dan hak akses di database.
 -- Cara pakai: Supabase Dashboard > SQL Editor > tempel seluruh isi file
--- ini > Run. Hasil yang benar (14 uji): satu baris "SEMUA UJI LULUS".
+-- ini > Run. Hasil yang benar (17 uji): satu baris "SEMUA UJI LULUS".
 -- Kalau ada aturan yang rusak, muncul pesan "GAGAL: ...".
 --
 -- Aman untuk database yang sedang dipakai: semua data uji dibuat di dalam
@@ -188,6 +188,40 @@ begin
       or (x->>'kelas' = 'UJI-2' and (x->>'kg')::numeric = 4 and (x->>'siswa')::integer = 1);
   execute 'reset role';
   assert n = 2, 'GAGAL: setoran lama ikut pindah ke kelas baru';
+
+  -- 17. Katalog: admin mengisi, petugas ditolak, pengunjung tanpa login hanya membaca katalog.
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a1');
+  insert into public.produk (nama, harga) values ('Uji Produk', 5000);
+  insert into storage.objects (bucket_id, name) values ('produk', 'uji-admin.jpg');
+  execute 'reset role';
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a2');
+  begin
+    insert into public.produk (nama) values ('Uji Petugas');
+    raise exception 'GAGAL: petugas bisa menambah produk';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('produk', 'uji-petugas.jpg');
+    raise exception 'GAGAL: petugas bisa mengunggah foto produk';
+  exception when insufficient_privilege then null;
+  end;
+  delete from public.produk where nama = 'Uji Produk';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select count(*) into n from public.produk where nama = 'Uji Produk';
+  assert n = 1, 'GAGAL: pengunjung tidak bisa melihat katalog (atau petugas bisa menghapus produk)';
+  begin
+    insert into public.produk (nama) values ('Uji Umum');
+    raise exception 'GAGAL: pengunjung bisa menambah produk';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    select count(*) into n from public.siswa;
+    assert n = 0, 'GAGAL: pengunjung bisa membaca data siswa';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
 end $$;
 
 rollback;

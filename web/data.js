@@ -15,6 +15,7 @@
   const DOMAIN_BAWAAN = "siswa.banksampah.example";
   const emailSiswa = (nis, domain) => String(nis).trim().toLowerCase() + "@" + (domain || DOMAIN_BAWAAN);
 
+  const fotoKeTeks = (b) => new Promise((ok, gagal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = gagal; f.readAsDataURL(b); });
   const PUTUS = /Failed to fetch|NetworkError|Load failed|connection was lost/i;
   function terjemahError(msg) {
     msg = String(msg || "Terjadi kesalahan");
@@ -190,6 +191,28 @@
         return d.map(petaSetor);
       },
 
+      // ---- katalog produk daur ulang: dibaca siapa saja, diubah admin ----
+      async produk() {
+        const d = ok(await sb.from("produk").select("id,nama,harga,keterangan,foto").order("id", { ascending: false }));
+        return d.map((p) => ({ ...p, foto_url: p.foto ? sb.storage.from("produk").getPublicUrl(p.foto).data.publicUrl : "" }));
+      },
+      // lama: produk yang diubah (null = tambah baru). Foto lama dihapus setelah data baru tersimpan.
+      async simpanProduk(isi, foto, lama) {
+        const berkas = sb.storage.from("produk"), cek = "daftar katalog";
+        if (foto) {
+          isi.foto = crypto.randomUUID() + ".jpg";
+          ok(await berkas.upload(isi.foto, foto, { contentType: "image/jpeg", cacheControl: "31536000" }));
+        }
+        const res = lama ? await sb.from("produk").update(isi).eq("id", lama.id).select("id") : await sb.from("produk").insert(isi).select("id");
+        if (!okCatat(res, cek).length) throw new Error("Produk tidak ditemukan, atau hanya admin yang boleh mengubah katalog.");
+        if (foto && lama && lama.foto) await berkas.remove([lama.foto]);
+      },
+      async hapusProduk(p) {
+        const d = okCatat(await sb.from("produk").delete().eq("id", p.id).select("id"), "daftar katalog");
+        if (!d.length) throw new Error("Produk tidak ditemukan, atau hanya admin yang boleh mengubah katalog.");
+        if (p.foto) await sb.storage.from("produk").remove([p.foto]);
+      },
+
       // ---- kelola pengguna (lewat Edge Function, khusus admin) ----
       async fungsi(aksi, data) {
         const { data: res, error } = await sb.functions.invoke("kelola-pengguna", { body: { aksi, ...(data || {}) } });
@@ -261,7 +284,9 @@
             nilai: Math.round(berat * j.harga_per_kg), waktu: w.toISOString(), petugas_nama: id % 3 ? "Dimas (Petugas)" : "Bu Sari" });
         }
       }
-      return { jenis, siswa, pengguna, setoran, penarikan: [], cadangan: [], idBerikut: id };
+      const produk = [["Tas bungkus kopi", 35000, "Anyaman bungkus kopi bekas, ukuran 30 x 25 cm."], ["Pot botol plastik", 10000, "Pot gantung dari botol bekas."], ["Bingkai foto kardus", 0, "Contoh karya kelas VII."]]
+        .map(([nama, harga, keterangan]) => ({ id: id++, nama, harga, keterangan }));
+      return { jenis, siswa, pengguna, setoran, penarikan: [], cadangan: [], produk, idBerikut: id };
     }
 
     const jeda = (v) => new Promise((r) => setTimeout(() => r(v), 100));
@@ -486,6 +511,16 @@
         return jeda(db.setoran.filter((r) => { const w = new Date(r.waktu); return w >= dari && w < sampai; })
           .sort((x, y) => new Date(x.waktu) - new Date(y.waktu)).map((r) => petaSetor(db, r)));
       },
+
+      async produk() { return jeda(salin(baca().produk || []).reverse()); },
+      async simpanProduk(isi, foto, lama) {
+        wajib("admin"); const db = baca(); db.produk = db.produk || [];
+        if (foto) isi.foto_url = await fotoKeTeks(foto);
+        if (lama) Object.assign(db.produk.find((p) => p.id === lama.id), isi);
+        else db.produk.push({ id: db.idBerikut++, ...isi });
+        simpan(); return jeda();
+      },
+      async hapusProduk(p) { wajib("admin"); const db = baca(); db.produk = db.produk.filter((x) => x.id !== p.id); simpan(); return jeda(); },
 
       async daftarPengguna() {
         wajib("admin"); const db = baca();

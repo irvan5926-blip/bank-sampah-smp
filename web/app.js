@@ -89,7 +89,7 @@
     d.className = "rayakan"; d.setAttribute("role", "status");
     let daun = "";
     if (!kurangGerak()) for (let i = 0; i < 14; i++) {
-      daun += `<i class="daun" style="--x:${Math.round(Math.random() * 240 - 120)}px;--y:${Math.round(-80 - Math.random() * 140)}px;--r:${Math.round(Math.random() * 540)}deg;--d:${(Math.random() * 0.18).toFixed(2)}s;background:${["#7FB896", "#E8A93A", "#1F6B4A"][i % 3]}"></i>`;
+      daun += `<i class="daun" style="--x:${Math.round(Math.random() * 240 - 120)}px;--y:${Math.round(-80 - Math.random() * 140)}px;--r:${Math.round(Math.random() * 540)}deg;--d:${(Math.random() * 0.18).toFixed(2)}s;background:${["#7FB896", "#E8A93A", "#0F766E"][i % 3]}"></i>`;
     }
     d.innerHTML = `<div class="rayakan-kartu"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg>
       <b>${esc(judul)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div>${daun}`;
@@ -273,29 +273,65 @@
     if (r.petugas) b.push(["Dicatat oleh", r.petugas]);
     return b;
   }
+  // Struk kasir: tiap baris 32 huruf, sama seperti kertas struk 58 mm. Hasil: [teks, tebal].
+  function barisStruk(r) {
+    const N = 32, lipat = (t) => (String(t).match(/.{1,32}(?:\s|$)|.{32}/g) || []).map((b) => b.trim());
+    const tengah = (t) => lipat(t).map((b) => " ".repeat((N - b.length) >> 1) + b);
+    const duaSisi = (k, v) => k.length + v.length < N ? [k + v.padStart(N - k.length)] : [...lipat(k), ...lipat(v).map((b) => b.padStart(N))];
+    const garis = ["-".repeat(N)], tebal = (b) => b.map((t) => [t, true]);
+    return [...tebal(tengah("BANK SAMPAH")), ...tengah((CFG.NAMA_SEKOLAH || "").toUpperCase()),
+      ...tengah([CFG.NAMA_PROGRAM, CFG.LOKASI].filter(Boolean).join(" - ").toUpperCase()), "=".repeat(N),
+      ...duaSisi(tglJam(r.waktu), "S-" + String(r.id).replace(/^s/, "")), ...(r.petugas ? lipat("PETUGAS: " + r.petugas.toUpperCase()) : []), ...garis,
+      ...lipat("NAMA   : " + r.nama.toUpperCase()), ...lipat("KELAS  : " + r.kelas), ...(r.nis ? lipat("NIS    : " + r.nis) : []), ...garis,
+      ...lipat(r.jenis.toUpperCase()),
+      ...duaSisi("  " + kg(r.berat_kg) + (isFinite(r.harga_per_kg) ? " x " + fmtAngka(r.harga_per_kg) : ""), fmtAngka(r.nilai)), ...garis,
+      ...tebal(duaSisi("NILAI SETORAN", rupiah(r.nilai))), ...(r.saldo != null ? duaSisi("SALDO SEKARANG", rupiah(r.saldo)) : []), "=".repeat(N),
+      ...tengah("TERIMA KASIH"), ...tengah("SUDAH MENABUNG SAMPAH")].map((b) => Array.isArray(b) ? b : [b, false]);
+  }
+  async function gambarStruk(kanvas, r) {
+    const baris = barisStruk(r), c = kanvas.getContext("2d"), TEPI = 24, TINGGI = 26, LOGO = 72;
+    const huruf = (tebal) => (tebal ? "bold " : "") + '18px "Courier New", Courier, monospace';
+    const logo = new Image(); logo.src = "icons/logo-sekolah.png";
+    await logo.decode().catch(() => {});   // struk tetap jadi walau logo gagal dimuat
+    c.font = huruf();
+    const lebar = c.measureText("0".repeat(32)).width;
+    kanvas.width = 2 * (lebar + 2 * TEPI); kanvas.height = 2 * (LOGO + 3 * TEPI + baris.length * TINGGI);   // 2x supaya tajam
+    c.scale(2, 2); c.fillStyle = "#fff"; c.fillRect(0, 0, kanvas.width, kanvas.height);
+    if (logo.naturalWidth) c.drawImage(logo, TEPI + (lebar - LOGO) / 2, TEPI, LOGO, LOGO);
+    c.fillStyle = c.strokeStyle = "#111"; c.lineWidth = 0.6; c.textBaseline = "top";
+    baris.forEach(([t, tebal], i) => {
+      const y = LOGO + 2 * TEPI + i * TINGGI;
+      c.font = huruf(tebal); c.fillText(t, TEPI, y, lebar); c.strokeText(t, TEPI, y, lebar);   // garis tepi: Courier terlalu tipis
+    });
+  }
   function bukaStruk(r) {
     const baris = isiStruk(r);
     const teks = `*Struk Setoran Bank Sampah*\n${CFG.NAMA_SEKOLAH || ""}\n\n` + baris.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\nTerima kasih sudah menabung sampah!";
     const d = document.createElement("dialog");
-    d.className = "struk-dialog"; d.setAttribute("aria-labelledby", "struk-judul");
-    d.innerHTML = `<div class="struk">
-        <div class="struk-kepala"><img src="icons/logo-sekolah.png" alt="" width="44" height="44">
-          <div><b>Bank Sampah</b><small>${esc(CFG.NAMA_SEKOLAH || "")}</small></div></div>
-        <h2 id="struk-judul">Struk Setoran</h2>
-        <dl>${baris.map(([k, v]) => `<div${k === "Nilai setoran" ? ' class="utama"' : ""}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-        <p class="small">Terima kasih sudah menabung sampah!</p></div>
+    d.className = "struk-dialog"; d.setAttribute("aria-label", "Struk setoran");
+    d.innerHTML = `<canvas class="struk" role="img" aria-label="${esc(baris.map((b) => b.join(": ")).join(". "))}"></canvas>
       <div class="struk-aksi">
+        <button type="button" class="btn btn-utama" data-k="png">${IKON_UNDUH} Unduh Gambar (PNG)</button>
         <div class="grid2"><a class="btn btn-hijau" href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener">WhatsApp</a>
           <button type="button" class="btn btn-garis" data-k="cetak">Cetak</button></div>
         <button type="button" class="btn-teks" data-k="tutup">Tutup</button></div>`;
     document.body.appendChild(d);
+    const kanvas = d.querySelector("canvas"), siap = gambarStruk(kanvas, r);
     const tutup = () => { if (d.open) d.close(); };
     const selesaiCetak = () => document.body.classList.remove("cetak-struk");
     d.addEventListener("close", () => { selesaiCetak(); window.removeEventListener("hashchange", tutup); d.remove(); });
     window.addEventListener("hashchange", tutup);
     d.addEventListener("click", (e) => { if (e.target === d) tutup(); });   // ketuk di luar kotak
     d.querySelector('[data-k="tutup"]').onclick = tutup;
-    d.querySelector('[data-k="cetak"]').onclick = () => {
+    d.querySelector('[data-k="png"]').onclick = async () => {
+      await siap;
+      kanvas.toBlob((b) => {
+        if (!b) return toast("Gambar struk gagal dibuat. Coba lagi.", true);
+        window.Laporan.unduh(b, `Struk-S-${String(r.id).replace(/^s/, "")}-${namaFile(r.nama)}.png`); toast("Struk diunduh");
+      }, "image/png");
+    };
+    d.querySelector('[data-k="cetak"]').onclick = async () => {
+      await siap;
       document.body.classList.add("cetak-struk");
       window.addEventListener("afterprint", selesaiCetak, { once: true });
       window.print();
@@ -332,6 +368,7 @@
     kelola: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M16 3.5a4 4 0 0 1 0 9M22 21v-1a7 7 0 0 0-4-6.3"/>',
     peringkat: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
     kartu: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M14 9h4v4h-4zM6 9h5M6 12h5M6 15h3"/>',
+    katalog: '<path d="M5 8h14l1 13H4z"/><path d="M8 8a4 4 0 0 1 8 0"/>',
     naik: '<path d="M12 19V5M5 12l7-7 7 7"/><path d="M5 21h14"/>',
     cadangan: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
   };
@@ -342,7 +379,7 @@
   }
   function gambarNav(hal) {
     const nav = $("#nav"), m = menuUntuk(pengguna.peran);
-    const aktif = ["pengguna", "naik-kelas", "cadangan"].includes(hal) ? "kelola" : ["peringkat", "kartu"].includes(hal) ? "beranda" : hal;
+    const aktif = ["pengguna", "naik-kelas", "cadangan"].includes(hal) ? "kelola" : ["peringkat", "kartu", "katalog"].includes(hal) ? "beranda" : hal;
     nav.style.setProperty("--kolom-nav", String(m.length));
     // Merek & akun hanya tampil di layar lebar (menu samping); di HP disembunyikan CSS.
     nav.innerHTML = `<div class="nav-merek"><img src="icons/logo-sekolah.png" alt="" width="40" height="40">
@@ -379,6 +416,11 @@
     view.dataset.hal = !pengguna || !pengguna.peran ? "masuk"
       : pengguna.peran === "siswa" ? (hal === "peringkat" ? "peringkat" : "siswa") : (hal || "beranda");
     if (param) view.dataset.sub = "1"; else delete view.dataset.sub;
+    // Katalog terbuka untuk umum, tanpa login.
+    if (hal === "katalog" && (!masukPenuh || pengguna.peran === "siswa")) {
+      view.dataset.hal = "katalog"; $("#nav").hidden = true; view.innerHTML = KERANGKA;
+      try { return await halamanKatalog(); } catch (e) { return tampilError(e); }
+    }
     if (!pengguna) return halamanMasuk();
     if (!pengguna.peran) return halamanBelumTerdaftar();
     view.innerHTML = KERANGKA;
@@ -400,6 +442,7 @@
       }
       else if (hal === "peringkat") await halamanPeringkat();
       else if (hal === "kartu") await halamanKartu();
+      else if (hal === "katalog") await halamanKatalog();
       else if (hal === "naik-kelas" && admin) await halamanNaikKelas();
       else if (hal === "cadangan" && admin) await halamanCadangan();
       else if (hal === "kelola") await halamanKelola();
@@ -423,6 +466,7 @@
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Saldo tabungan</li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Peringkat &amp; level</li>
         </ul>
+        <a class="btn btn-utama sambut-katalog" href="#/katalog">${IKON_SVG("katalog")} Lihat Katalog Produk Daur Ulang</a>
       </section>
       <form class="card kartu-masuk" id="form-masuk" novalidate>
         <h2>Masuk</h2>
@@ -496,7 +540,7 @@
   }
 
   function formSandi() {
-    return `<details class="card lipat"><summary><span class="lencana" style="--w:#1F6B4A;--l:#E3F1E8"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+    return `<details class="card lipat"><summary><span class="lencana" style="--w:#0F766E;--l:#DDF2EF"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
       <span><b>Ganti kata sandi</b><small>Ketuk untuk membuka</small></span></summary>
       <form id="form-sandi" novalidate>
       <div class="field"><label for="sandi-baru">Kata sandi baru</label>
@@ -573,6 +617,7 @@
       <div class="pintasan">
         <a href="#/peringkat"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.peringkat}</svg><span><b>Peringkat</b><small>Siapa paling rajin?</small></span></a>
         <button type="button" id="kartu-saya" aria-expanded="false" aria-controls="qr-saya"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.kartu}</svg><span><b>Kartu saya</b><small>QR untuk menyetor</small></span></button>
+        <a href="#/katalog"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.katalog}</svg><span><b>Katalog</b><small>Produk daur ulang</small></span></a>
       </div>
       <section class="card qr-saya" id="qr-saya" hidden aria-label="Kartu QR saya"></section>
       <button class="btn btn-garis" id="unduh-buku" type="button">${IKON_UNDUH} Unduh Buku Tabungan (PDF)</button>
@@ -843,6 +888,7 @@
           : `<a href="#/saldo"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.saldo}</svg><span><b>Saldo siswa</b><small>Cari &amp; lihat riwayat</small></span></a>`}
         <a href="#/peringkat"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.peringkat}</svg><span><b>Peringkat</b><small>Siswa &amp; kelas teratas</small></span></a>
         <a href="#/kartu"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.kartu}</svg><span><b>Kartu QR</b><small>Cetak kartu siswa</small></span></a>
+        <a href="#/katalog"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON.katalog}</svg><span><b>Katalog</b><small>Produk daur ulang</small></span></a>
       </div>
       </div>
       <section class="list" aria-label="Setoran terbaru"><h2>Setoran terbaru</h2>
@@ -1089,12 +1135,19 @@
     const daftar = await api.saldo();
     const total = daftar.reduce((a, s) => a + s.saldo, 0);
     const kelasAda = [...new Set(daftar.map((s) => s.kelas))].sort(urutKelas);
-    let kelas = sessionGet("kelasSaldo") || "", urut = sessionGet("urutSaldo") || "nama";
+    let kelas = sessionGet("kelasSaldo") || "", urut = sessionGet("urutSaldo") || "nama", mode = "siswa";
+    const perKelas = kelasAda.map((k) => {
+      const s = daftar.filter((x) => x.kelas === k), jumlah = (f) => s.reduce((a, x) => a + x[f], 0);
+      return { kelas: k, siswa: s.length, kg: jumlah("total_kg"), saldo: jumlah("saldo") };
+    });
     if (!kelasAda.includes(kelas)) kelas = "";
     tampil(`${kepala("Saldo siswa", "Tabungan sampah", daftar.length + " siswa · total saldo " + rupiah(total))}
-      <div class="field"><label for="cari">Cari siswa</label>
+      <div class="segmen" role="group" aria-label="Tampilkan saldo">
+        <button type="button" data-mode="siswa" aria-pressed="true">Per siswa</button>
+        <button type="button" data-mode="kelas" aria-pressed="false">Per kelas</button></div>
+      <div class="field" data-khusus-siswa><label for="cari">Cari siswa</label>
         <input class="input" id="cari" type="search" placeholder="Nama, kelas, atau NIS" autocomplete="off"></div>
-      ${kelasAda.length > 1 ? `<div class="saring" role="group" aria-label="Saring kelas">
+      ${kelasAda.length > 1 ? `<div class="saring" data-khusus-siswa role="group" aria-label="Saring kelas">
         ${["", ...kelasAda].map((k) => `<button type="button" class="chip" data-kelas="${esc(k)}" aria-pressed="${k === kelas}">${k ? esc(k) : "Semua kelas"}</button>`).join("")}</div>` : ""}
       <div class="baris-urut"><span class="small muted" id="jumlah" aria-live="polite"></span>
         <div class="segmen kecil" role="group" aria-label="Urutkan">
@@ -1102,6 +1155,17 @@
           <button type="button" data-urut="saldo" aria-pressed="${urut === "saldo"}">Saldo terbesar</button></div></div>
       <div class="list" id="daftar"></div>`);
     function gambar() {
+      $$("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      $$("[data-khusus-siswa]").forEach((x) => { x.hidden = mode === "kelas"; });
+      if (mode === "kelas") {
+        const isi = urut === "saldo" ? perKelas.slice().sort((a, b) => b.saldo - a.saldo) : perKelas;
+        $("#jumlah").textContent = `${isi.length} kelas · ${rupiah(total)}`;
+        $("#daftar").innerHTML = isi.map((k) => `<button type="button" class="row" data-buka-kelas="${esc(k.kelas)}">
+          <span class="kiri"><span class="nama">Kelas ${esc(k.kelas)}</span><span class="ket">${k.siswa} siswa · ${esc(kg(k.kg))}</span></span>
+          <span class="kanan">${esc(rupiah(k.saldo))}</span></button>`).join("") || `<div class="kosong">Belum ada siswa.</div>`;
+        $$("[data-buka-kelas]").forEach((b) => b.onclick = () => { mode = "siswa"; $("#cari").value = ""; pilihKelas(b.dataset.bukaKelas); });
+        return;
+      }
       const q = $("#cari").value.trim().toLowerCase();
       const cocok = daftar.filter((s) => (!q || cocokSiswa(s, q)) && (!kelas || s.kelas === kelas));
       if (urut === "saldo") cocok.sort((a, b) => b.saldo - a.saldo || a.nama.localeCompare(b.nama, "id"));
@@ -1112,10 +1176,12 @@
         : `<div class="kosong">${daftar.length ? "Tidak ada yang cocok." : "Belum ada siswa. Admin bisa menambahkan di menu Kelola > Pengguna."}</div>`;
     }
     $("#cari").oninput = gambar;
-    $$("[data-kelas]").forEach((b) => b.onclick = () => {
-      kelas = b.dataset.kelas; sessionSet("kelasSaldo", kelas);
-      $$("[data-kelas]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); gambar();
-    });
+    function pilihKelas(k) {
+      kelas = k; sessionSet("kelasSaldo", kelas);
+      $$("[data-kelas]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.kelas === k))); gambar();
+    }
+    $$("[data-kelas]").forEach((b) => b.onclick = () => pilihKelas(b.dataset.kelas));
+    $$("[data-mode]").forEach((b) => b.onclick = () => { mode = b.dataset.mode; gambar(); });
     $$("[data-urut]").forEach((b) => b.onclick = () => {
       urut = b.dataset.urut; sessionSet("urutSaldo", urut);
       $$("[data-urut]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); gambar();
@@ -1615,7 +1681,7 @@
     const senin = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((8 - now.getDay()) % 7 || 7));
     const aman = hari !== null && hari <= 8;
     const LENCANA_CADANGAN = {
-      mingguan: ["#1F6B4A", "#E3F1E8", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2 2 4-4"/>'],
+      mingguan: ["#0F766E", "#DDF2EF", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2 2 4-4"/>'],
       manual: ["#2F6FB0", "#E3EEF9", IKON.cadangan],
       "naik-kelas": ["#9A6A00", "#FFF1D6", IKON.naik]
     };
@@ -1699,6 +1765,7 @@
         ${tautan("#/pengguna", IKON.kelola, "Kelola pengguna", "Tambah, ubah, hapus akun admin, petugas, dan siswa")}
         ${tautan("#/naik-kelas", IKON.naik, "Naik kelas", "Ubah kelas semua siswa sekaligus di awal tahun ajaran")}
         ${tautan("#/cadangan", IKON.cadangan, "Cadangan data", "Salinan otomatis mingguan dan pulihkan siswa terhapus")}
+        ${tautan("#/katalog", IKON.katalog, "Katalog produk", "Tambah, ubah, hapus produk daur ulang yang dilihat umum")}
         ${tautan("#/kartu", IKON.kartu, "Kartu QR siswa", "Cetak kartu untuk dipindai saat menyetor")}
       </div>` : ""}
       <form class="card" id="form-harga" novalidate>
@@ -1776,6 +1843,87 @@
     };
     pasangFormSandi();
     if ($("#reset")) $("#reset").onclick = () => { api.resetDemo(); pengguna = null; toast("Data contoh dikembalikan"); pindah("#/beranda"); };
+  }
+
+  // ------------------------------------------------------------ katalog produk daur ulang (umum)
+  // Foto HP bisa 5 MB lebih: diperkecil dulu supaya katalog cepat dibuka.
+  async function kecilkanFoto(berkas) {
+    let g;
+    try { g = await createImageBitmap(berkas); } catch (e) { throw new Error("Foto tidak bisa dibaca. Pakai foto JPG atau PNG."); }
+    const s = Math.min(1, 900 / Math.max(g.width, g.height)), k = document.createElement("canvas"), c = k.getContext("2d");
+    k.width = Math.max(1, Math.round(g.width * s)); k.height = Math.max(1, Math.round(g.height * s));
+    c.fillStyle = "#fff"; c.fillRect(0, 0, k.width, k.height); c.drawImage(g, 0, 0, k.width, k.height);
+    const b = await new Promise((r) => k.toBlob(r, "image/jpeg", 0.8));
+    if (!b) throw new Error("Foto gagal diproses. Coba foto lain.");
+    return b;
+  }
+  async function halamanKatalog() {
+    const rute = nomorRute, produk = await api.produk();
+    const admin = !!pengguna && pengguna.peran === "admin", staf = admin || (!!pengguna && pengguna.peran === "petugas");
+    const teksBagi = `Katalog produk daur ulang ${CFG.NAMA_SEKOLAH || ""}: ${location.origin + location.pathname}#/katalog`;
+    tampil(`${staf ? "" : `<a href="#/beranda" class="btn-teks" style="align-self:flex-start;display:flex;align-items:center">‹ ${pengguna ? "Kembali" : "Halaman masuk"}</a>`}
+      ${kepala("Katalog", "Produk hasil daur ulang", "Karya siswa " + (CFG.NAMA_SEKOLAH || "") + " dari sampah yang ditabung")}
+      ${ambilKilat()}
+      ${admin ? `<form class="card" id="form-produk" novalidate><h2 id="judul-produk">Tambah produk</h2>
+        <div class="grid2"><div class="field"><label for="p-nama">Nama produk</label><input class="input" id="p-nama" maxlength="60" placeholder="Misal: Tas bungkus kopi" autocomplete="off"></div>
+          <div class="field"><label for="p-harga">Harga (Rp)</label><input class="input" id="p-harga" inputmode="numeric" placeholder="Boleh kosong" autocomplete="off"></div></div>
+        <div class="field"><label for="p-ket">Keterangan</label><textarea class="input" id="p-ket" maxlength="500" placeholder="Bahan, ukuran, cara memesan"></textarea></div>
+        <div class="field"><label for="p-foto">Foto</label><input class="input input-berkas" id="p-foto" type="file" accept="image/*"></div>
+        <div class="pesan-error" id="err-produk" role="alert"></div>
+        <button class="btn btn-hijau" type="submit" id="simpan-produk">Tambah Produk</button>
+        <button class="btn-teks" type="button" id="batal-ubah" hidden>Batal mengubah</button></form>` : ""}
+      ${produk.length ? `<div class="produk-grid">${produk.map((p) => `<article class="produk">
+        ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="${esc(p.nama)}" loading="lazy">` : `<div class="produk-kosong">${SVG(IKON_DAUR)}</div>`}
+        <div class="produk-isi"><h2>${esc(p.nama)}</h2>${p.harga ? `<b>${esc(rupiah(p.harga))}</b>` : ""}${p.keterangan ? `<p>${esc(p.keterangan)}</p>` : ""}
+        ${admin ? `<div class="grid2"><button type="button" class="btn btn-garis" data-ubah="${p.id}" aria-label="Ubah ${esc(p.nama)}">Ubah</button><button type="button" class="btn btn-bahaya" data-hapus="${p.id}" aria-label="Hapus ${esc(p.nama)}">Hapus</button></div>` : ""}</div></article>`).join("")}</div>`
+        : `<div class="kosong">${admin ? "Belum ada produk. Isi formulir di atas untuk menambah yang pertama." : "Belum ada produk. Silakan datang lagi nanti."}</div>`}
+      <a class="btn btn-garis" href="https://wa.me/?text=${encodeURIComponent(teksBagi)}" target="_blank" rel="noopener">Bagikan katalog lewat WhatsApp</a>`);
+    if (!admin) return;
+    let diubah = null;
+    const err = $("#err-produk"), harga = $("#p-harga");
+    harga.oninput = () => { const v = rupiahInput(harga.value); harga.value = isFinite(v) ? v.toLocaleString("id-ID") : ""; };
+    function isiForm(p) {
+      diubah = p; err.textContent = "";
+      $("#form-produk").reset();
+      $("#judul-produk").textContent = p ? "Ubah " + p.nama : "Tambah produk";
+      $("#simpan-produk").textContent = p ? "Simpan Perubahan" : "Tambah Produk";
+      $("#batal-ubah").hidden = !p;
+      if (p) { $("#p-nama").value = p.nama; harga.value = p.harga ? p.harga.toLocaleString("id-ID") : ""; $("#p-ket").value = p.keterangan; $("#p-nama").focus(); }
+    }
+    $("#batal-ubah").onclick = () => isiForm(null);
+    $$("[data-ubah]").forEach((b) => b.onclick = () => isiForm(produk.find((p) => String(p.id) === b.dataset.ubah)));
+    $$("[data-hapus]").forEach((b) => b.onclick = () => {
+      const p = produk.find((x) => String(x.id) === b.dataset.hapus), kotak = b.closest(".produk-isi");
+      $$(".konf-produk").forEach((x) => x.remove());
+      const k = document.createElement("div");
+      k.className = "konfirmasi bahaya konf-produk"; k.setAttribute("role", "alertdialog"); k.setAttribute("aria-label", "Hapus produk");
+      k.innerHTML = `<b>Hapus ${esc(p.nama)}?</b><button type="button" class="btn btn-bahaya" data-k="ya">Ya, hapus</button><button type="button" class="btn btn-garis" data-k="tidak">Batal</button>`;
+      kotak.appendChild(k);
+      k.querySelector('[data-k="tidak"]').onclick = () => k.remove();
+      k.querySelector('[data-k="tidak"]').focus();
+      k.querySelector('[data-k="ya"]').onclick = async (e) => {
+        sibuk(e.target, true, "Menghapus…");
+        try { await api.hapusProduk(p); toast(`${p.nama} dihapus dari katalog`); if (rute === nomorRute) route(); }
+        catch (x) { toast(x.message, true); sibuk(e.target, false); }
+      };
+    });
+    $("#form-produk").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const nama = $("#p-nama").value.trim(), h = harga.value.trim() ? rupiahInput(harga.value) : 0, berkas = $("#p-foto").files[0];
+      err.textContent = "";
+      if (!nama) { err.textContent = "Isi nama produk."; return $("#p-nama").focus(); }
+      if (!(h >= 0) || h > 100000000) { err.textContent = "Harga tidak valid."; return harga.focus(); }
+      const tombol = $("#simpan-produk"); sibuk(tombol, true, "Menyimpan…");
+      try {
+        const foto = berkas ? await kecilkanFoto(berkas) : null;
+        await api.simpanProduk({ nama, harga: h, keterangan: $("#p-ket").value.trim() }, foto, diubah);
+        if (rute !== nomorRute) return toast(`${nama} tersimpan di katalog`);
+        kilat = `${nama} tersimpan di katalog.`; route();
+      } catch (e) {
+        if (rute !== nomorRute) return toast("Katalog: " + e.message, true);
+        err.textContent = e.message; sibuk(tombol, false);
+      }
+    };
   }
 
   // ------------------------------------------------------------ mulai

@@ -265,6 +265,46 @@ create policy "penarikan: admin tambah" on public.penarikan for insert
 create policy "penarikan: admin hapus" on public.penarikan for delete
   using ((select public.is_admin()));
 
+-- ---------- Katalog produk daur ulang --------------------------------
+-- Satu-satunya tabel yang bisa dibaca tanpa login. Diubah hanya oleh admin.
+create table if not exists public.produk (
+  id          bigint generated always as identity primary key,
+  nama        text not null check (length(trim(nama)) between 1 and 60),
+  harga       integer not null default 0 check (harga >= 0),
+  keterangan  text not null default '' check (length(keterangan) <= 500),
+  foto        text,                      -- nama berkas di bucket "produk"
+  dibuat_pada timestamptz not null default now()
+);
+alter table public.produk enable row level security;
+revoke all on public.produk from anon;
+grant select on public.produk to anon;
+grant select, insert, update, delete on public.produk to authenticated;
+drop policy if exists "produk: baca umum"    on public.produk;
+drop policy if exists "produk: admin tambah" on public.produk;
+drop policy if exists "produk: admin ubah"   on public.produk;
+drop policy if exists "produk: admin hapus"  on public.produk;
+create policy "produk: baca umum" on public.produk for select using (true);
+create policy "produk: admin tambah" on public.produk for insert to authenticated
+  with check ((select public.is_admin()));
+create policy "produk: admin ubah" on public.produk for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "produk: admin hapus" on public.produk for delete to authenticated
+  using ((select public.is_admin()));
+
+-- Foto produk: alamat fotonya terbuka untuk umum; unggah dan hapus hanya admin.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('produk', 'produk', true, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "foto produk: admin lihat"  on storage.objects;
+drop policy if exists "foto produk: admin unggah" on storage.objects;
+drop policy if exists "foto produk: admin hapus"  on storage.objects;
+create policy "foto produk: admin lihat" on storage.objects for select to authenticated
+  using (bucket_id = 'produk' and (select public.is_admin()));
+create policy "foto produk: admin unggah" on storage.objects for insert to authenticated
+  with check (bucket_id = 'produk' and (select public.is_admin()));
+create policy "foto produk: admin hapus" on storage.objects for delete to authenticated
+  using (bucket_id = 'produk' and (select public.is_admin()));
+
 -- ---------- Naik kelas & papan peringkat ----------------------------
 
 -- Papan peringkat (semua akun yang login, termasuk siswa). Hanya nama,

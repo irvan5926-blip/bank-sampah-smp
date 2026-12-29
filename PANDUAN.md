@@ -114,12 +114,13 @@ Untuk memasang di HP: **Android (Chrome)** pilih menu ⋮ → **Tambahkan ke lay
 | **Beranda** | admin, petugas | Total sampah bulan ini, setoran terbaru, tombol cepat |
 | **Setor** | admin, petugas | Cari siswa **atau ketuk Pindai untuk memindai kartu QR siswa**, pilih jenis sampah, isi berat. Nilainya langsung masuk ke saldo |
 | **Tarik** | admin | Pilih siswa (ketik atau Pindai kartu), isi jumlah (atau tombol cepat / Semua saldo), konfirmasi. **Saldo langsung berkurang** |
-| **Saldo** | admin, petugas | Daftar saldo semua siswa, riwayat tiap siswa (dengan nama **petugas yang mencatat**), unduh buku tabungan dan kartu QR siswa |
+| **Saldo** | admin, petugas | Daftar saldo semua siswa, **total saldo per kelas**, riwayat tiap siswa (dengan nama **petugas yang mencatat**), unduh buku tabungan dan kartu QR siswa |
 | **Rekap & laporan** | admin, petugas | Grafik per minggu dan diagram donat jenis sampah (bisa diketuk), kelas paling aktif, **dampak lingkungan**, sorotan, pindah bulan dengan tombol ‹ ›. **Unduh laporan PDF dan Excel** (rincian setoran/penarikan memuat kolom *Dicatat oleh*) |
 | **Kelola → Kelola pengguna** | admin | Tambah, ubah (nama, kelas, NIS, email, peran, kata sandi), hapus akun; impor siswa |
 | **Kelola → Naik kelas** | admin | Ubah kelas semua siswa sekaligus di awal tahun ajaran |
 | **Kelola → Cadangan data** | admin | Cadangan otomatis mingguan, buat cadangan manual, unduh Excel, **pulihkan siswa yang terhapus** |
 | **Peringkat** | semua | Papan peringkat siswa dan kelas paling rajin (bulan ini, tahun ini, semua waktu) |
+| **Katalog** | umum (tanpa login) | Produk hasil daur ulang di `https://bank-sampah-smp.vercel.app/#/katalog`. Admin menambah, mengubah, dan menghapus produk di halaman yang sama |
 | **Kartu QR** | admin, petugas | Cetak kartu siswa ber-QR (8 kartu per A4), per kelas atau semua |
 | **Kelola / Akun** | semua staf | Harga sampah, ganti kata sandi, keluar |
 | **Halaman siswa** | siswa | Saldo, total kg, jumlah yang sudah ditarik, **level penabung** (Bibit → Tunas → Pohon Muda → Pohon Rindang → Penjaga Hutan), **dampak lingkungan**, **papan peringkat**, **Kartu saya** (QR untuk menyetor), **unduh buku tabungan PDF**, riwayat, ganti kata sandi |
@@ -134,7 +135,7 @@ Untuk memasang di HP: **Android (Chrome)** pilih menu ⋮ → **Tambahkan ke lay
 
 **Naik kelas (awal tahun ajaran, khusus admin):** **Kelola → Naik kelas**. Kelas baru sudah diisi otomatis (VII-2 → VIII-2, VIII-2 → IX-2, IX-2 → LULUS *tahun ini*); periksa, ubah atau kosongkan kelas yang tidak berubah, lalu **Simpan Kenaikan Kelas**. Semua kelas diganti sekaligus, dan cadangan data dibuat otomatis lebih dulu. Setoran dan penarikan lama tetap tercatat di kelas saat itu. Siswa yang lulus tetap terlihat (kelas *LULUS …*) sampai saldonya ditarik dan akunnya dihapus.
 
-**Struk setoran:** setelah setoran disimpan, ketuk **Struk** untuk melihat buktinya, lalu **WhatsApp** (pilih kontak orang tua atau siswa) atau **Cetak**. Struk setoran lama bisa dibuka dengan mengetuk setoran di Riwayat (halaman siswa, detail saldo, atau Setoran terbaru di Beranda). Siswa juga melihat tanda **Baru** pada setoran yang masuk sejak terakhir mereka membuka aplikasi.
+**Struk setoran:** setelah setoran disimpan, ketuk **Struk** untuk melihat buktinya, lalu **Unduh Gambar (PNG)**, **WhatsApp** (pilih kontak orang tua atau siswa), atau **Cetak**. Struk setoran lama bisa dibuka dengan mengetuk setoran di Riwayat (halaman siswa, detail saldo, atau Setoran terbaru di Beranda). Siswa juga melihat tanda **Baru** pada setoran yang masuk sejak terakhir mereka membuka aplikasi.
 
 **Jenis sampah:** di **Kelola** → *Jenis & harga sampah*, admin bisa menambah jenis baru (misalnya botol kaca) dan menghilangkan centang **Dipakai** pada jenis yang tidak diterima lagi. Jenis yang tidak dipakai hilang dari menu Setor, tetapi riwayat dan laporannya tetap ada. Jenis tidak bisa dihapus supaya riwayat lama tetap utuh.
 

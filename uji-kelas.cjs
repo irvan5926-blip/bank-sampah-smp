@@ -16,4 +16,9 @@ for (const [isi, hasil] of [["5.000,00", 5000], ["5.000", 5000], ["5,000", 5000]
   assert.strictEqual(rupiahInput(isi), hasil, isi);
 const angka = new Function(potong(/const angka = .*/) + "\nreturn angka;")();
 for (const [isi, hasil] of [["1,5", 1.5], ["1.5", 1.5], ["1.250,5", 1250.5], ["2", 2]]) assert.strictEqual(angka(isi), hasil, isi);
+// Struk kasir: tidak ada baris yang melebihi lebar kertas, dan tidak ada huruf yang hilang.
+const barisStruk = new Function("CFG", potong(/const rupiah = .*/) + potong(/const kg = .*/) + potong(/const fmtAngka = .*/) + potong(/const tglJam = .*/) + potong(/function barisStruk[\s\S]*?\n  }/) + "\nreturn barisStruk;")({ NAMA_SEKOLAH: "SMP Muhammadiyah Al-Ghifari", NAMA_PROGRAM: "Tabungan Hijau", LOKASI: "Batanghari" });
+const struk = barisStruk({ id: "s51", waktu: "2026-12-29T05:42:00Z", nama: "Muhammad Abdurrahman Al-Ghifari Ramadhani Putra", kelas: "VII-2", nis: "240001", jenis: "Botol kaca", berat_kg: 499.99, harga_per_kg: 10000000, nilai: 4999900000, saldo: 4999900000, petugas: "x".repeat(70) }).map((b) => b[0]);
+assert(struk.every((b) => b.length <= 32), struk.join("\n"));
+assert(struk.join("").replace(/\s/g, "").includes("MUHAMMADABDURRAHMANAL-GHIFARIRAMADHANIPUTRA") && struk.join("").match(/X/g).length === 70);
 console.log("SEMUA UJI LULUS");
