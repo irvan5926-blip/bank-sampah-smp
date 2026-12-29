@@ -196,6 +196,12 @@
         const d = ok(await sb.from("produk").select("id,nama,harga,keterangan,foto").order("id", { ascending: false }));
         return d.map((p) => ({ ...p, foto_url: p.foto ? sb.storage.from("produk").getPublicUrl(p.foto).data.publicUrl : "" }));
       },
+      // Nomor WhatsApp penerima pesanan ("62…"); "" = tombol pesan disembunyikan.
+      async waPesanan() { const d = ok(await sb.from("kontak_katalog").select("wa").maybeSingle()); return d ? d.wa : ""; },
+      async aturWaPesanan(wa) {
+        const d = ok(await sb.from("kontak_katalog").update({ wa }).eq("id", true).select("id"));
+        if (!d.length) throw new Error("Hanya admin yang boleh mengubah nomor WhatsApp.");
+      },
       // lama: produk yang diubah (null = tambah baru). Foto lama dihapus setelah data baru tersimpan.
       async simpanProduk(isi, foto, lama) {
         const berkas = sb.storage.from("produk"), cek = "daftar katalog";
@@ -513,6 +519,8 @@
       },
 
       async produk() { return jeda(salin(baca().produk || []).reverse()); },
+      async waPesanan() { return jeda(baca().wa || ""); },
+      async aturWaPesanan(wa) { wajib("admin"); baca().wa = wa; simpan(); return jeda(); },
       async simpanProduk(isi, foto, lama) {
         wajib("admin"); const db = baca(); db.produk = db.produk || [];
         if (foto) isi.foto_url = await fotoKeTeks(foto);

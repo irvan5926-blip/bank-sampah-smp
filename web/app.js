@@ -1857,14 +1857,25 @@
     if (!b) throw new Error("Foto gagal diproses. Coba foto lain.");
     return b;
   }
+  // "0812-3456-7890", "+62 812…", atau "812…" menjadi 62812…; null kalau bukan nomor WhatsApp.
+  function nomorWa(s) {
+    const n = String(s).replace(/\D/g, "").replace(/^0/, "62").replace(/^8/, "628");
+    return /^62\d{8,13}$/.test(n) ? n : null;
+  }
   async function halamanKatalog() {
-    const rute = nomorRute, produk = await api.produk();
+    const rute = nomorRute, [produk, wa] = await Promise.all([api.produk(), api.waPesanan()]);
     const admin = !!pengguna && pengguna.peran === "admin", staf = admin || (!!pengguna && pengguna.peran === "petugas");
+    const teksPesan = (p) => `Halo, saya ingin memesan produk daur ulang: ${p.nama}${p.harga ? ` (${rupiah(p.harga)})` : ""}. Apakah masih tersedia?`;
     const teksBagi = `Katalog produk daur ulang ${CFG.NAMA_SEKOLAH || ""}: ${location.origin + location.pathname}#/katalog`;
     tampil(`${staf ? "" : `<a href="#/beranda" class="btn-teks" style="align-self:flex-start;display:flex;align-items:center">‹ ${pengguna ? "Kembali" : "Halaman masuk"}</a>`}
       ${kepala("Katalog", "Produk hasil daur ulang", "Karya siswa " + (CFG.NAMA_SEKOLAH || "") + " dari sampah yang ditabung")}
       ${ambilKilat()}
-      ${admin ? `<form class="card" id="form-produk" novalidate><h2 id="judul-produk">Tambah produk</h2>
+      ${admin ? `<form class="card" id="form-wa" novalidate><h2>Nomor WhatsApp pemesanan</h2>
+        <p class="small muted" style="margin:0">Tombol <b>Pesan lewat WhatsApp</b> di semua produk menuju nomor ini. Nomornya terlihat oleh umum. Kosongkan untuk menyembunyikan tombol.</p>
+        <div class="field"><label for="wa-nomor">Nomor WhatsApp</label><input class="input" id="wa-nomor" type="tel" inputmode="tel" maxlength="25" placeholder="Misal: 081234567890" autocomplete="off" value="${esc(wa.replace(/^62/, "0"))}"></div>
+        <div class="pesan-error" id="err-wa" role="alert"></div>
+        <button class="btn btn-garis" type="submit">Simpan Nomor</button></form>
+        <form class="card" id="form-produk" novalidate><h2 id="judul-produk">Tambah produk</h2>
         <div class="grid2"><div class="field"><label for="p-nama">Nama produk</label><input class="input" id="p-nama" maxlength="60" placeholder="Misal: Tas bungkus kopi" autocomplete="off"></div>
           <div class="field"><label for="p-harga">Harga (Rp)</label><input class="input" id="p-harga" inputmode="numeric" placeholder="Boleh kosong" autocomplete="off"></div></div>
         <div class="field"><label for="p-ket">Keterangan</label><textarea class="input" id="p-ket" maxlength="500" placeholder="Bahan, ukuran, cara memesan"></textarea></div>
@@ -1875,10 +1886,27 @@
       ${produk.length ? `<div class="produk-grid">${produk.map((p) => `<article class="produk">
         ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="${esc(p.nama)}" loading="lazy">` : `<div class="produk-kosong">${SVG(IKON_DAUR)}</div>`}
         <div class="produk-isi"><h2>${esc(p.nama)}</h2>${p.harga ? `<b>${esc(rupiah(p.harga))}</b>` : ""}${p.keterangan ? `<p>${esc(p.keterangan)}</p>` : ""}
+        ${wa ? `<a class="btn btn-hijau" href="https://wa.me/${wa}?text=${encodeURIComponent(teksPesan(p))}" target="_blank" rel="noopener" aria-label="Pesan ${esc(p.nama)} lewat WhatsApp">Pesan lewat WhatsApp</a>` : ""}
         ${admin ? `<div class="grid2"><button type="button" class="btn btn-garis" data-ubah="${p.id}" aria-label="Ubah ${esc(p.nama)}">Ubah</button><button type="button" class="btn btn-bahaya" data-hapus="${p.id}" aria-label="Hapus ${esc(p.nama)}">Hapus</button></div>` : ""}</div></article>`).join("")}</div>`
         : `<div class="kosong">${admin ? "Belum ada produk. Isi formulir di atas untuk menambah yang pertama." : "Belum ada produk. Silakan datang lagi nanti."}</div>`}
       <a class="btn btn-garis" href="https://wa.me/?text=${encodeURIComponent(teksBagi)}" target="_blank" rel="noopener">Bagikan katalog lewat WhatsApp</a>`);
     if (!admin) return;
+    $("#form-wa").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const isi = $("#wa-nomor").value.trim(), n = isi ? nomorWa(isi) : "", salah = $("#err-wa");
+      salah.textContent = "";
+      if (n === null) { salah.textContent = "Nomor tidak valid. Contoh: 081234567890."; return $("#wa-nomor").focus(); }
+      const tombol = ev.target.querySelector("button"); sibuk(tombol, true, "Menyimpan…");
+      try {
+        await api.aturWaPesanan(n);
+        const pesan = n ? "Nomor WhatsApp pemesanan disimpan." : "Tombol pesan disembunyikan.";
+        if (rute !== nomorRute) return toast(pesan);
+        kilat = pesan; route();
+      } catch (e) {
+        if (rute !== nomorRute) return toast("Nomor WhatsApp: " + e.message, true);
+        salah.textContent = e.message; sibuk(tombol, false);
+      }
+    };
     let diubah = null;
     const err = $("#err-produk"), harga = $("#p-harga");
     harga.oninput = () => { const v = rupiahInput(harga.value); harga.value = isFinite(v) ? v.toLocaleString("id-ID") : ""; };

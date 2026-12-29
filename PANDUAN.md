@@ -120,7 +120,7 @@ Untuk memasang di HP: **Android (Chrome)** pilih menu ⋮ → **Tambahkan ke lay
 | **Kelola → Naik kelas** | admin | Ubah kelas semua siswa sekaligus di awal tahun ajaran |
 | **Kelola → Cadangan data** | admin | Cadangan otomatis mingguan, buat cadangan manual, unduh Excel, **pulihkan siswa yang terhapus** |
 | **Peringkat** | semua | Papan peringkat siswa dan kelas paling rajin (bulan ini, tahun ini, semua waktu) |
-| **Katalog** | umum (tanpa login) | Produk hasil daur ulang di `https://bank-sampah-smp.vercel.app/#/katalog`. Admin menambah, mengubah, dan menghapus produk di halaman yang sama |
+| **Katalog** | umum (tanpa login) | Produk hasil daur ulang di `https://bank-sampah-smp.vercel.app/#/katalog`. Admin menambah, mengubah, dan menghapus produk di halaman yang sama. Nomor tombol **Pesan lewat WhatsApp** juga diisi admin di sana |
 | **Kartu QR** | admin, petugas | Cetak kartu siswa ber-QR (8 kartu per A4), per kelas atau semua |
 | **Kelola / Akun** | semua staf | Harga sampah, ganti kata sandi, keluar |
 | **Halaman siswa** | siswa | Saldo, total kg, jumlah yang sudah ditarik, **level penabung** (Bibit → Tunas → Pohon Muda → Pohon Rindang → Penjaga Hutan), **dampak lingkungan**, **papan peringkat**, **Kartu saya** (QR untuk menyetor), **unduh buku tabungan PDF**, riwayat, ganti kata sandi |

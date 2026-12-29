@@ -266,7 +266,7 @@ create policy "penarikan: admin hapus" on public.penarikan for delete
   using ((select public.is_admin()));
 
 -- ---------- Katalog produk daur ulang --------------------------------
--- Satu-satunya tabel yang bisa dibaca tanpa login. Diubah hanya oleh admin.
+-- Katalog dan nomor pemesanannya bisa dibaca tanpa login. Diubah hanya oleh admin.
 create table if not exists public.produk (
   id          bigint generated always as identity primary key,
   nama        text not null check (length(trim(nama)) between 1 and 60),
@@ -290,6 +290,22 @@ create policy "produk: admin ubah" on public.produk for update to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "produk: admin hapus" on public.produk for delete to authenticated
   using ((select public.is_admin()));
+
+-- Nomor WhatsApp penerima pesanan: tepat satu baris, dibaca umum, diubah admin.
+create table if not exists public.kontak_katalog (
+  id boolean primary key default true check (id),
+  wa text not null default '' check (wa ~ '^(62[0-9]{8,13})?$')
+);
+insert into public.kontak_katalog default values on conflict (id) do nothing;
+alter table public.kontak_katalog enable row level security;
+revoke all on public.kontak_katalog from anon, authenticated;
+grant select on public.kontak_katalog to anon, authenticated;
+grant update on public.kontak_katalog to authenticated;
+drop policy if exists "kontak: baca umum"  on public.kontak_katalog;
+drop policy if exists "kontak: admin ubah" on public.kontak_katalog;
+create policy "kontak: baca umum" on public.kontak_katalog for select using (true);
+create policy "kontak: admin ubah" on public.kontak_katalog for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
 
 -- Foto produk: alamat fotonya terbuka untuk umum; unggah dan hapus hanya admin.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

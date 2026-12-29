@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Uji aturan saldo dan hak akses di database.
 -- Cara pakai: Supabase Dashboard > SQL Editor > tempel seluruh isi file
--- ini > Run. Hasil yang benar (17 uji): satu baris "SEMUA UJI LULUS".
+-- ini > Run. Hasil yang benar (18 uji): satu baris "SEMUA UJI LULUS".
 -- Kalau ada aturan yang rusak, muncul pesan "GAGAL: ...".
 --
 -- Aman untuk database yang sedang dipakai: semua data uji dibuat di dalam
@@ -219,6 +219,28 @@ begin
   begin
     select count(*) into n from public.siswa;
     assert n = 0, 'GAGAL: pengunjung bisa membaca data siswa';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+
+  -- 18. Nomor WhatsApp pemesanan: diubah admin saja, nomor ngawur ditolak, umum bisa membaca.
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a1');
+  update public.kontak_katalog set wa = '6281200000000';
+  begin
+    update public.kontak_katalog set wa = 'abc';
+    raise exception 'GAGAL: nomor WhatsApp tidak valid diterima';
+  exception when check_violation then null;
+  end;
+  execute 'reset role';
+  perform pg_temp.sebagai('00000000-0000-4000-8000-0000000000a2');
+  update public.kontak_katalog set wa = '6289999999999';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  assert (select wa from public.kontak_katalog) = '6281200000000', 'GAGAL: nomor pemesanan tidak terbaca umum, atau petugas bisa mengubahnya';
+  begin
+    update public.kontak_katalog set wa = '';
+    raise exception 'GAGAL: pengunjung bisa mengubah nomor WhatsApp';
   exception when insufficient_privilege then null;
   end;
   execute 'reset role';
