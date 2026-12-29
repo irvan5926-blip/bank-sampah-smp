@@ -597,7 +597,7 @@
       const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
       const rs = setoranSaya.filter((r) => { const w = new Date(r.waktu); return w.getFullYear() === d.getFullYear() && w.getMonth() === d.getMonth(); });
       return { label: d.toLocaleDateString("id-ID", { month: "long", year: "numeric" }), pendek: d.toLocaleDateString("id-ID", { month: "short" }),
-        nilai: Math.round(rs.reduce((a, r) => a + r.berat_kg, 0) * 10) / 10, ket: rs.length ? `${rs.length} setoran · +${rupiah(rs.reduce((a, r) => a + r.nilai, 0))}` : "belum ada setoran", sorot: i === 5 };
+        nilai: Math.round(rs.reduce((a, r) => a + r.berat_kg, 0) * 100) / 100, ket: rs.length ? `${rs.length} setoran · +${rupiah(rs.reduce((a, r) => a + r.nilai, 0))}` : "belum ada setoran", sorot: i === 5 };
     });
     const JUDUL_GRAFIK = "Ketuk batang untuk melihat rinciannya";
     tampil(`${kepala(sapaan(), s.nama, "Kelas " + s.kelas + " · NIS " + s.nis)}
@@ -856,7 +856,7 @@
       const d = new Date(hari0.getFullYear(), hari0.getMonth(), hari0.getDate() + i);
       const rs = rentang.filter((r) => +awalHari(new Date(r.waktu)) === +d);
       return { label: d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" }), pendek: i === 6 ? "Hari ini" : d.toLocaleDateString("id-ID", { weekday: "short" }),
-        nilai: Math.round(rs.reduce((a, r) => a + r.berat_kg, 0) * 10) / 10, ket: `${rs.length} setoran`, sorot: i === 6 };
+        nilai: Math.round(rs.reduce((a, r) => a + r.berat_kg, 0) * 100) / 100, ket: `${rs.length} setoran`, sorot: i === 6 };
     });
     const JUDUL_7 = "7 hari terakhir · ketuk batang untuk rinciannya";
     const totalKg = bulanIni.reduce((a, r) => a + r.berat_kg, 0);
@@ -1002,24 +1002,25 @@
       if (!pilihJenis) { err.textContent = "Pilih jenis sampah."; return; }
       if (!(Math.round(berat * 100) / 100 > 0) || berat > 500) { err.textContent = "Isi berat antara 0,01 dan 500 kg."; return $("#berat").focus(); }
       const tombol = ev.target.querySelector('button[type="submit"]');
-      sibuk(tombol, true);
+      // Selama menyimpan, isian dikunci (inert) dan siswanya dicatat di sini, supaya ketukan lain tidak mengubahnya.
+      const s = pilihSiswa, namaJenis = jenis.find((x) => x.id === pilihJenis).nama;
+      sibuk(tombol, true); ev.target.inert = true;
       try {
         const beratKg = Math.round(berat * 100) / 100;
-        const hasil = await api.setor({ siswa_id: pilihSiswa.siswa_id, jenis_id: pilihJenis, berat_kg: beratKg });
-        rayakan(`+${rupiah(hasil.nilai)}`, `${pilihSiswa.nama} · ${kg(berat)} tersimpan`);
+        const hasil = await api.setor({ siswa_id: s.siswa_id, jenis_id: pilihJenis, berat_kg: beratKg });
+        rayakan(`+${rupiah(hasil.nilai)}`, `${s.nama} · ${kg(beratKg)} tersimpan`);
         if (rute !== nomorRute) return;
-        pilihSiswa.saldo += hasil.nilai;
-        const struk = { ...hasil, nama: pilihSiswa.nama, kelas: pilihSiswa.kelas, nis: pilihSiswa.nis,
-          jenis: jenis.find((x) => x.id === pilihJenis).nama, berat_kg: beratKg, saldo: pilihSiswa.saldo };
+        s.saldo += hasil.nilai;
+        const struk = { ...hasil, nama: s.nama, kelas: s.kelas, nis: s.nis, jenis: namaJenis, berat_kg: beratKg, saldo: s.saldo };
         $("#struk-terakhir").innerHTML = `<section class="card struk-terakhir" role="status"><div><b>Tersimpan: ${esc(struk.nama)}</b>
           <div class="small muted">${esc(struk.jenis)} ${esc(kg(beratKg))} · +${esc(rupiah(hasil.nilai))} · saldo ${esc(rupiah(struk.saldo))}</div></div>
           <button type="button" class="btn btn-garis" id="lihat-struk">Struk</button></section>`;
         $("#lihat-struk").onclick = () => bukaStruk(struk);
         pilihSiswa = null; gambarSiswa(); cari.value = ""; $("#berat").value = ""; hitung();
       } catch (e) {
-        if (rute !== nomorRute) toast(`Setoran ${pilihSiswa.nama}: ${e.message}`, true); else err.textContent = e.message;
+        if (rute !== nomorRute) toast(`Setoran ${s.nama}: ${e.message}`, true); else err.textContent = e.message;
       }
-      finally { sibuk(tombol, false); tahap(); }
+      finally { ev.target.inert = false; sibuk(tombol, false); tahap(); }
     };
   }
 
@@ -1108,19 +1109,20 @@
         $("#konf-ya").focus();
         $("#konf-batal").onclick = () => { $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; };
         $("#konf-ya").onclick = async (e) => {
-          sibuk(e.target, true, "Memproses…"); $("#konf-batal").disabled = true;
+          // Dikunci selama memproses: tanpa ini, mengubah isian memunculkan tombol Tarik lagi dan bisa tercatat dua kali.
+          const s = pilih; sibuk(e.target, true, "Memproses…"); isi.inert = true;
           try {
-            await api.tarik({ siswa_id: pilih.siswa_id, jumlah, keterangan: $("#ket").value.trim() });
+            await api.tarik({ siswa_id: s.siswa_id, jumlah, keterangan: $("#ket").value.trim() });
           } catch (x) {
-            if (rute !== nomorRute) return toast(`Penarikan ${pilih.nama}: ${x.message}`, true);
-            err.textContent = x.message; $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; return;
+            if (rute !== nomorRute) return toast(`Penarikan ${s.nama}: ${x.message}`, true);
+            isi.inert = false; err.textContent = x.message; $("#konfirmasi").innerHTML = ""; $("#tombol-tarik").hidden = false; return;
           }
           // Penarikan sudah tersimpan. Kalau memuat ulang gagal, jangan tampilkan seolah penarikan gagal
           // (bisa membuat admin menarik dua kali).
-          rayakan(`−${rupiah(jumlah)}`, `Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}`);
+          rayakan(`−${rupiah(jumlah)}`, `Saldo ${s.nama} sekarang ${rupiah(s.saldo - jumlah)}`);
           if (rute !== nomorRute) return;
-          kilat = `Berhasil menarik ${rupiah(jumlah)}. Saldo ${pilih.nama} sekarang ${rupiah(pilih.saldo - jumlah)}.`;
-          try { await halamanTarik(pilih.siswa_id); }
+          kilat = `Berhasil menarik ${rupiah(jumlah)}. Saldo ${s.nama} sekarang ${rupiah(s.saldo - jumlah)}.`;
+          try { await halamanTarik(s.siswa_id); }
           catch (x) { tampil(`<div class="kilat" role="status">${esc(kilat)}</div><div class="card"><p class="muted" style="margin:0">Penarikan sudah tersimpan, tetapi halaman gagal dimuat ulang: ${esc(x.message)}</p>
             <a class="btn btn-garis" href="#/beranda">Ke Beranda</a></div>`); kilat = ""; }
         };
@@ -1530,7 +1532,10 @@
           if (diriSendiri) pengguna.nama = d.nama;
         }
         pindah("#/pengguna");
-      } catch (e) { err.textContent = e.message; sibuk(tombol, false); }
+      } catch (e) {
+        if (!tombol.isConnected) return toast(`Akun ${d.nama}: ${e.message}`, true);
+        err.textContent = e.message; sibuk(tombol, false);
+      }
     };
 
     if ($("#hapus")) $("#hapus").onclick = () => {
@@ -1660,12 +1665,15 @@
       $("#naik-ya").focus();
       $("#naik-batal").onclick = () => { $("#konf-naik").innerHTML = ""; $("#tombol-naik").hidden = false; };
       $("#naik-ya").onclick = async (e) => {
-        sibuk(e.target, true, "Menyimpan…"); $("#naik-batal").disabled = true;
+        sibuk(e.target, true, "Menyimpan…"); ev.target.inert = true;   // tersimpan dua kali = naik dua tingkat
         try {
           const n = await api.naikKelas(peta);
           kilat = `Kelas ${n} siswa diperbarui. Cadangan sebelum perubahan tersimpan di menu Cadangan data.`;
           pindah("#/kelola");
-        } catch (x) { err.textContent = x.message; $("#konf-naik").innerHTML = ""; $("#tombol-naik").hidden = false; }
+        } catch (x) {
+          if (!ev.target.isConnected) return toast("Naik kelas: " + x.message, true);
+          ev.target.inert = false; err.textContent = x.message; $("#konf-naik").innerHTML = ""; $("#tombol-naik").hidden = false;
+        }
       };
     };
   }
@@ -1941,15 +1949,17 @@
       err.textContent = "";
       if (!nama) { err.textContent = "Isi nama produk."; return $("#p-nama").focus(); }
       if (!(h >= 0) || h > 100000000) { err.textContent = "Harga tidak valid."; return harga.focus(); }
-      const tombol = $("#simpan-produk"); sibuk(tombol, true, "Menyimpan…");
+      const tombol = $("#simpan-produk"), lama = diubah, isi = { nama, harga: h, keterangan: $("#p-ket").value.trim() };
+      const kunci = (ya) => { ev.target.inert = ya; $$("[data-ubah]").forEach((b) => { b.disabled = ya; }); };
+      sibuk(tombol, true, "Menyimpan…"); kunci(true);
       try {
         const foto = berkas ? await kecilkanFoto(berkas) : null;
-        await api.simpanProduk({ nama, harga: h, keterangan: $("#p-ket").value.trim() }, foto, diubah);
+        await api.simpanProduk(isi, foto, lama);
         if (rute !== nomorRute) return toast(`${nama} tersimpan di katalog`);
         kilat = `${nama} tersimpan di katalog.`; route();
       } catch (e) {
         if (rute !== nomorRute) return toast("Katalog: " + e.message, true);
-        err.textContent = e.message; sibuk(tombol, false);
+        err.textContent = e.message; sibuk(tombol, false); kunci(false);
       }
     };
   }
