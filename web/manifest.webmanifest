@@ -1,7 +1,7 @@
 {
-  "name": "Bank Sampah SMP Muhammadiyah Al-Ghifari",
-  "short_name": "Bank Sampah",
-  "description": "Catat setoran sampah anorganik dan tabungan siswa.",
+  "name": "CIBERKAH SMP Muhammadiyah Al-Ghifari",
+  "short_name": "CIBERKAH",
+  "description": "Circular School dan Ekosistem Keuangan Syariah — catat setoran sampah anorganik dan tabungan siswa.",
   "lang": "id",
   "start_url": "./#/beranda",
   "scope": "./",

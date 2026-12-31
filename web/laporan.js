@@ -326,7 +326,7 @@
       });
       objs[0] = "<< /Type /Catalog /Pages 2 0 R >>";
       objs[1] = `<< /Type /Pages /Kids [${kids.map((k) => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
-      const info = tambah(`<< /Title (${escPdf(this.judul)}) /Producer (Bank Sampah Digital) >>`);
+      const info = tambah(`<< /Title (${escPdf(this.judul)}) /Producer (CIBERKAH) >>`);
       let out = "%PDF-1.4\n%âãÏÓ\n";
       const offs = [];
       objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
@@ -511,10 +511,10 @@
   // penyusun: {nama, peran} akun yang mengunduh laporan; namanya otomatis
   // tercetak di kolom tanda tangan.
   function pdfLaporan(lap, penyusun) {
-    const pdf = new Pdf(`Laporan Bank Sampah ${lap.sekolah} ${lap.periode}`);
+    const pdf = new Pdf(`Laporan CIBERKAH ${lap.sekolah} ${lap.periode}`);
     const r = lap.ringkas;
     pdf.baru();
-    kop(pdf, "LAPORAN BANK SAMPAH DIGITAL", lap.sekolah, `Program ${lap.program} · Laporan ${lap.namaJenis.toLowerCase()} · ${lap.periode}`,
+    kop(pdf, "LAPORAN CIBERKAH", lap.sekolah, `Program ${lap.program} · Laporan ${lap.namaJenis.toLowerCase()} · ${lap.periode}`,
       `Dibuat ${tglJam(lap.dibuat)} · ${r.jumlahSiswa} siswa terdaftar`);
 
     const kw = (LK - 3 * 10) / 4, ky = 150;
@@ -550,7 +550,7 @@
     batangKelas(pdf, lap, kolomKanan, y + 8, LK - 282);
 
     // halaman berikutnya: tabel
-    const st = { y: 0, kopKecil: `Laporan Bank Sampah · ${lap.sekolah} · ${lap.periode}` };
+    const st = { y: 0, kopKecil: `Laporan CIBERKAH · ${lap.sekolah} · ${lap.periode}` };
     pdf.baru(); kopKecil(pdf, st.kopKecil); st.y = 62;
     judulTabel(pdf, st, "Penabung teratas", "Diurutkan dari berat sampah terbanyak pada periode ini.");
     tabel(pdf, st, [
@@ -604,7 +604,7 @@
     const jarak = 34, tinggiTtd = 112, lebarTtd = 200;
     if (st.y + jarak + tinggiTtd > A4H - 50) { pdf.baru(); kopKecil(pdf, st.kopKecil); st.y = 50; }
     const tx = A4W - M - lebarTtd, yt = st.y + jarak;
-    const jabatan = penyusun && penyusun.peran === "petugas" ? "Petugas Bank Sampah" : "Guru Pendamping Bank Sampah";
+    const jabatan = penyusun && penyusun.peran === "petugas" ? "Petugas CIBERKAH" : "Guru Pendamping CIBERKAH";
     pdf.teks(`${lap.lokasi ? lap.lokasi + ", " : ""}${tglPanjang(lap.dibuat)}`, tx, yt, { size: 9.5, maks: lebarTtd });
     pdf.teks(jabatan, tx, yt + 15, { size: 9.5, maks: lebarTtd });
     const nama = penyusun && penyusun.nama ? String(penyusun.nama) : "";
@@ -612,7 +612,7 @@
     pdf.garis(tx, yt + 87, tx + lebarTtd, yt + 87, "#9DB8A7", 0.8);
     if (!nama) pdf.teks("Nama dan tanda tangan", tx, yt + 99, { size: 7.5, warna: ABU });
 
-    kakiHalaman(pdf, `Bank Sampah Digital · ${lap.sekolah} · Laporan ${lap.periode}`);
+    kakiHalaman(pdf, `CIBERKAH · ${lap.sekolah} · Laporan ${lap.periode}`);
     return pdf.hasil();
   }
 
@@ -655,7 +655,7 @@
       { judul: "Masuk / Keluar", lebar: 100, ambil: (r) => (r.tipe === "tarik" ? "− " : "+ ") + rupiah(r.nilai), rata: "kanan", warna: (r) => r.tipe === "tarik" ? "#B3261E" : HIJAU },
       { judul: "Saldo", lebar: LK - 420, ambil: (r) => rupiah(r.saldoBerjalan), rata: "kanan", tebal: true }
     ], urut, { lanjut: "Riwayat transaksi (lanjutan)" });
-    kakiHalaman(pdf, `Bank Sampah Digital · ${sekolah}`);
+    kakiHalaman(pdf, `CIBERKAH · ${sekolah}`);
     return pdf.hasil();
   }
 
@@ -671,7 +671,7 @@
     const kunci = (x) => x.nis ? "n:" + x.nis : "k:" + x.nama + "|" + x.kelas;
     lap.setoran.forEach((r) => tambah(kunci(r), r));
     const satu = daftarKelas.length === 1;
-    const pdf = new Pdf(satu ? `Laporan Bank Sampah Kelas ${daftarKelas[0]} ${lap.periode}` : `Laporan Bank Sampah per Kelas ${lap.periode}`);
+    const pdf = new Pdf(satu ? `Laporan CIBERKAH Kelas ${daftarKelas[0]} ${lap.periode}` : `Laporan CIBERKAH per Kelas ${lap.periode}`);
     const kosong = { setor: 0, kg: 0, nilai: 0 };
 
     daftarKelas.forEach((kelas) => {
@@ -684,7 +684,7 @@
       const saldoKelas = jumlah((s) => s.saldo);
 
       pdf.baru();
-      kop(pdf, "LAPORAN KELAS · BANK SAMPAH DIGITAL", `Kelas ${kelas}`, `${lap.sekolah} · Periode ${lap.periode}`,
+      kop(pdf, "LAPORAN KELAS · CIBERKAH", `Kelas ${kelas}`, `${lap.sekolah} · Periode ${lap.periode}`,
         `Dibuat ${tglJam(lap.dibuat)} · ${n} siswa · untuk wali kelas`);
       const kw = (LK - 3 * 10) / 4, ky = 150;
       kartu(pdf, M, ky, kw, 68, "Sampah kelas periode ini", kg(kgPeriode, 2), `${setorPeriode} kali setor`, true);
@@ -730,7 +730,7 @@
       pdf.teks(`Wali Kelas ${kelas}`, M, yt + 15, { size: 9.5, maks: lebarTtd });
       pdf.garis(M, yt + 87, M + lebarTtd, yt + 87, "#9DB8A7", 0.8);
       pdf.teks("Nama dan tanda tangan", M, yt + 99, { size: 7.5, warna: ABU });
-      const jabatan = penyusun && penyusun.peran === "petugas" ? "Petugas Bank Sampah" : "Guru Pendamping Bank Sampah";
+      const jabatan = penyusun && penyusun.peran === "petugas" ? "Petugas CIBERKAH" : "Guru Pendamping CIBERKAH";
       pdf.teks(`${lap.lokasi ? lap.lokasi + ", " : ""}${tglPanjang(lap.dibuat)}`, kanan, yt, { size: 9.5, maks: lebarTtd });
       pdf.teks(jabatan, kanan, yt + 15, { size: 9.5, maks: lebarTtd });
       const nama = penyusun && penyusun.nama ? String(penyusun.nama) : "";
@@ -739,7 +739,7 @@
       if (!nama) pdf.teks("Nama dan tanda tangan", kanan, yt + 99, { size: 7.5, warna: ABU });
     });
 
-    kakiHalaman(pdf, `Bank Sampah Digital · ${lap.sekolah} · Laporan kelas ${lap.periode}`);
+    kakiHalaman(pdf, `CIBERKAH · ${lap.sekolah} · Laporan kelas ${lap.periode}`);
     return pdf.hasil();
   }
 
@@ -944,12 +944,12 @@
   function excelLaporan(lap) {
     const r = lap.ringkas;
     const { g, S, kopLembar, tabelX } = alatExcel(lap.sekolah,
-      `Program ${lap.program} · Laporan ${lap.namaJenis.toLowerCase()} · ${lap.periode} · Dibuat ${tglJam(lap.dibuat)}`, `Bank Sampah Digital · ${lap.sekolah} · ${lap.periode}`);
+      `Program ${lap.program} · Laporan ${lap.namaJenis.toLowerCase()} · ${lap.periode} · Dibuat ${tglJam(lap.dibuat)}`, `CIBERKAH · ${lap.sekolah} · ${lap.periode}`);
 
     // ---- Ringkasan
     const R = new Lembar("Ringkasan");
     R.lebar = [26, 17, 17, 15, 15, 15];
-    kopLembar(R, 6, "LAPORAN BANK SAMPAH DIGITAL");
+    kopLembar(R, 6, "LAPORAN CIBERKAH");
     let b = 5;
     R.isi(b, 0, "Ringkasan", S.bagian); b++;
     const kpi = [["Total sampah anorganik", r.totalKg, S.kpiKg], ["Rata-rata per setoran", r.rataSetor, S.kpiKg],
@@ -1040,7 +1040,7 @@
     const sekolah = (cfg && cfg.NAMA_SEKOLAH) || "Sekolah";
     const waktu = (r) => new Date(r.dibuat_pada || r.waktu);
     const { S, kopLembar, tabelX } = alatExcel(sekolah, `Cadangan ${tglJam(c.dibuat_pada)} · ${c.keterangan || c.jenis}`,
-      `Cadangan data Bank Sampah · ${sekolah} · ${tglJam(c.dibuat_pada)}`);
+      `Cadangan data CIBERKAH · ${sekolah} · ${tglJam(c.dibuat_pada)}`);
     const nm = (id, k) => (perSiswa.get(id) || {})[k] || "";
     const saldoSiswa = new Map();
     setoran.forEach((r) => saldoSiswa.set(r.siswa_id, (saldoSiswa.get(r.siswa_id) || 0) + (Number(r.nilai) || 0)));
@@ -1108,13 +1108,13 @@
     const sekolah = (cfg && cfg.NAMA_SEKOLAH) || "Sekolah", program = (cfg && cfg.NAMA_PROGRAM) || "Tabungan Hijau";
     const KW = 242.65, KH = 153.07, CELAH = 18, PER = 8;
     const x0 = (A4W - (2 * KW + CELAH)) / 2, y0 = 66;
-    const pdf = new Pdf(judulDokumen || "Kartu Bank Sampah");
+    const pdf = new Pdf(judulDokumen || "Kartu CIBERKAH");
     const siswa = daftar.filter((x) => x && x.nis);
     if (!siswa.length) throw new Error("Tidak ada siswa ber-NIS untuk dibuatkan kartu.");
     siswa.forEach((s, i) => {
       if (i % PER === 0) {
         pdf.baru();
-        pdf.teks(judulDokumen || "Kartu Bank Sampah", M, 36, { size: 11, tebal: true, warna: HIJAU });
+        pdf.teks(judulDokumen || "Kartu CIBERKAH", M, 36, { size: 11, tebal: true, warna: HIJAU });
         pdf.teks("Gunting mengikuti tepi kartu. Tunjukkan kartu ini ke petugas setiap kali menyetor sampah.", M, 50, { size: 8, warna: ABU });
       }
       const k = i % PER, x = x0 + (k % 2) * (KW + CELAH), y = y0 + Math.floor(k / 2) * (KH + CELAH);
@@ -1125,7 +1125,7 @@
       pdf.kotak(x + 0.8, y + 41.6, KW - 1.6, 2.4, KUNING);
       let tx = x + 12;
       if (LOGO) { pdf.lingkaran(x + 25, y + 21.5, 14.5, "#FFFFFF"); pdf.logo(x + 12, y + 8.5, 26); tx = x + 46; }
-      pdf.teks("KARTU BANK SAMPAH", tx, y + 18, { size: 9, tebal: true, warna: "#FFFFFF", maks: KW - (tx - x) - 10 });
+      pdf.teks("KARTU CIBERKAH", tx, y + 18, { size: 9, tebal: true, warna: "#FFFFFF", maks: KW - (tx - x) - 10 });
       pdf.teks(sekolah, tx, y + 31, { size: 7.3, warna: "#E3F1E8", maks: KW - (tx - x) - 10 });
       const sisi = 94, qx = x + KW - sisi - 10, qy = y + 51;
       const m = matriksQr(s.nis), n = m.length, mod = sisi / n;
@@ -1150,7 +1150,7 @@
       pdf.teks(String(s.nis), x + 12, yb + 33.5, { size: 9.5, tebal: true, warna: HIJAU, maks: lebarTeks });
       pdf.teks(program, x + 12, y + KH - 7, { size: 6.5, warna: ABU, maks: lebarTeks });
     });
-    kakiHalaman(pdf, `Kartu Bank Sampah · ${sekolah}`);
+    kakiHalaman(pdf, `Kartu CIBERKAH · ${sekolah}`);
     return pdf.hasil();
   }
 
