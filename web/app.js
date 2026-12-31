@@ -279,7 +279,7 @@
     const tengah = (t) => lipat(t).map((b) => " ".repeat((N - b.length) >> 1) + b);
     const duaSisi = (k, v) => k.length + v.length < N ? [k + v.padStart(N - k.length)] : [...lipat(k), ...lipat(v).map((b) => b.padStart(N))];
     const garis = ["-".repeat(N)], tebal = (b) => b.map((t) => [t, true]);
-    return [...tebal(tengah("BANK SAMPAH")), ...tengah((CFG.NAMA_SEKOLAH || "").toUpperCase()),
+    return [...tebal(tengah("CIBERKAH")), ...tengah((CFG.NAMA_SEKOLAH || "").toUpperCase()),
       ...tengah([CFG.NAMA_PROGRAM, CFG.LOKASI].filter(Boolean).join(" - ").toUpperCase()), "=".repeat(N),
       ...duaSisi(tglJam(r.waktu), "S-" + String(r.id).replace(/^s/, "")), ...(r.petugas ? lipat("PETUGAS: " + r.petugas.toUpperCase()) : []), ...garis,
       ...lipat("NAMA   : " + r.nama.toUpperCase()), ...lipat("KELAS  : " + r.kelas), ...(r.nis ? lipat("NIS    : " + r.nis) : []), ...garis,
@@ -306,7 +306,7 @@
   }
   function bukaStruk(r) {
     const baris = isiStruk(r);
-    const teks = `*Struk Setoran Bank Sampah*\n${CFG.NAMA_SEKOLAH || ""}\n\n` + baris.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\nTerima kasih sudah menabung sampah!";
+    const teks = `*Struk Setoran CIBERKAH*\n${CFG.NAMA_SEKOLAH || ""}\n\n` + baris.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\nTerima kasih sudah menabung sampah!";
     const d = document.createElement("dialog");
     d.className = "struk-dialog"; d.setAttribute("aria-label", "Struk setoran");
     d.innerHTML = `<canvas class="struk" role="img" aria-label="${esc(baris.map((b) => b.join(": ")).join(". "))}"></canvas>
@@ -383,7 +383,7 @@
     nav.style.setProperty("--kolom-nav", String(m.length));
     // Merek & akun hanya tampil di layar lebar (menu samping); di HP disembunyikan CSS.
     nav.innerHTML = `<div class="nav-merek"><img src="icons/logo-sekolah.png" alt="" width="40" height="40">
-        <span><b>Bank Sampah</b><small>${utuh(CFG.NAMA_SEKOLAH || "")}</small></span></div>`
+        <span><b>CIBERKAH</b><small>${utuh(CFG.NAMA_SEKOLAH || "")}</small></span></div>`
       + m.map(([k, l]) => `<a href="#/${k}"${k === aktif ? ' aria-current="page"' : ""}>
       <svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]}</svg>${l}</a>`).join("")
       + `<div class="nav-akun">${lencanaSiswa(pengguna.nama)}<span><b>${esc(pengguna.nama)}</b><small>${esc(NAMA_PERAN[pengguna.peran] || "")}</small></span>
@@ -459,7 +459,8 @@
         <div class="sambut-daun" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <img src="icons/logo-sekolah.png" alt="Logo ${esc(CFG.NAMA_SEKOLAH || "")}" class="logo" width="84" height="84">
         <div class="sambut-program">${esc(CFG.NAMA_PROGRAM || "Tabungan Hijau")}</div>
-        <h1>Bank Sampah<br>${utuh(CFG.NAMA_SEKOLAH || "")}</h1>
+        <h1>CIBERKAH<br>${utuh(CFG.NAMA_SEKOLAH || "")}</h1>
+        <div class="sambut-slogan">Circular School dan Ekosistem Keuangan Syariah</div>
         <p>Pilah sampahmu, tabung nilainya.</p>
         <ul class="sambut-fitur">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></svg>Timbang &amp; setor</li>
@@ -469,6 +470,7 @@
         <a class="btn btn-utama sambut-katalog" href="#/katalog">${IKON_SVG("katalog")} Lihat Katalog Produk Daur Ulang</a>
       </section>
       <form class="card kartu-masuk" id="form-masuk" novalidate>
+        <img class="logo-app" src="icons/logo-ciberkah.png" alt="CIBERKAH — Circular School dan Ekosistem Keuangan Syariah" width="168" height="157">
         <h2>Masuk</h2>
         <div class="field"><label for="id-masuk">NIS atau email</label>
           <div class="input-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -485,7 +487,7 @@
       ${api.mode === "demo" ? `<section class="card small"><b>Coba akun demo</b><span class="muted">Ketuk untuk mengisi otomatis.</span>
         <div class="chips">${[["Siswa", "240001", "240001"], ["Admin", "admin@demo.id", "admin123"], ["Petugas", "petugas@demo.id", "petugas123"]]
           .map(([l, i, p]) => `<button type="button" class="chip" data-demo-id="${i}" data-demo-sandi="${p}">${l}</button>`).join("")}</div></section>`
-        : `<p class="small muted" style="text-align:center">Lupa kata sandi? Hubungi admin bank sampah.</p>`}`);
+        : `<p class="small muted" style="text-align:center">Lupa kata sandi? Hubungi admin CIBERKAH.</p>`}`);
     const idEl = $("#id-masuk"), det = $("#deteksi");
     function deteksi() {
       const v = idEl.value.trim();
@@ -528,7 +530,7 @@
     $("#nav").hidden = true;
     document.body.classList.add("hal-masuk");
     tampil(`<div class="login-wrap">${kepala("Akun belum aktif", "Belum terdaftar",
-      "Akun " + pengguna.email + " bisa login, tapi belum didaftarkan di aplikasi. Hubungi admin bank sampah.")}
+      "Akun " + pengguna.email + " bisa login, tapi belum didaftarkan di aplikasi. Hubungi admin CIBERKAH.")}
       <button class="btn btn-keluar" id="keluar" type="button">${IKON_KELUAR} Keluar</button></div>`);
     $("#keluar").onclick = keluar;
   }
@@ -586,7 +588,7 @@
 
   async function halamanSiswa() {
     const [s, riwayat] = await Promise.all([api.saldoSatu(pengguna.siswa_id), api.riwayat(pengguna.siswa_id)]);
-    if (!s) throw new Error("Data siswa tidak ditemukan. Hubungi admin bank sampah.");
+    if (!s) throw new Error("Data siswa tidak ditemukan. Hubungi admin CIBERKAH.");
     // Setoran baru sejak siswa terakhir membuka aplikasi (dicatat per akun di perangkat ini).
     const kunciLihat = "bank-sampah-lihat-" + pengguna.id, setoranSaya = riwayat.filter((r) => r.tipe === "setor");
     let lihat = null; try { lihat = localStorage.getItem(kunciLihat); } catch (e) { /* abaikan */ }
@@ -624,7 +626,7 @@
       </div>
       <div class="susun">
       ${bagianRiwayat(riwayat)}
-      <p class="small muted" style="margin:0">Setor sampah dan penarikan saldo dilakukan lewat petugas bank sampah di sekolah.</p>
+      <p class="small muted" style="margin:0">Setor sampah dan penarikan saldo dilakukan lewat petugas CIBERKAH di sekolah.</p>
       ${formSandi()}
       </div>`);
     pasangLevel(s.total_kg);
@@ -639,7 +641,7 @@
           kotak.innerHTML = s.nis ? `<div class="qr-besar">${window.Laporan.svgQr(s.nis, "Kode QR kartu " + s.nama)}</div>
             <div class="qr-teks"><b>${esc(s.nama)}</b><span>Kelas ${esc(s.kelas)} · NIS ${esc(s.nis)}</span>
             <small>Tunjukkan QR ini ke petugas saat menyetor. Petugas memindainya dari menu Setor.</small></div>`
-            : `<div class="kosong">Akunmu belum punya NIS. Hubungi admin bank sampah.</div>`;
+            : `<div class="kosong">Akunmu belum punya NIS. Hubungi admin CIBERKAH.</div>`;
         } catch (x) { toast(x.message, true); return; }
       }
       kotak.hidden = !buka; b.setAttribute("aria-expanded", String(buka));
@@ -720,7 +722,7 @@
     if (!kelas.includes(pilihan)) pilihan = "";
     const isiKelas = () => daftar.filter((s) => !pilihan || s.kelas === pilihan).sort((a, b) => urutKelas(a.kelas, b.kelas) || a.nama.localeCompare(b.nama, "id"));
     const IKON_LANGKAH = ['<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>', IKON_KAMERA.replace(/^<svg[^>]*>|<\/svg>$/g, ""), '<path d="M20 6L9 17l-5-5"/>'];
-    tampil(`${kepala("Kartu siswa", "Kartu QR bank sampah", "Petugas cukup memindai kartu, tanpa mengetik nama.")}
+    tampil(`${kepala("Kartu siswa", "Kartu QR CIBERKAH", "Petugas cukup memindai kartu, tanpa mengetik nama.")}
       ${daftar.length ? `<section class="card"><h2>Cetak kartu</h2>
         ${kelas.length > 1 ? `<div class="saring" role="group" aria-label="Pilih kelas">
           ${["", ...kelas].map((k) => `<button type="button" class="chip" data-kelas-kartu="${esc(k)}" aria-pressed="${k === pilihan}">${k ? "Kelas " + esc(k) : "Semua kelas"}</button>`).join("")}</div>` : ""}
@@ -743,7 +745,7 @@
       let qr = "";
       try { await siapQr(); qr = window.Laporan.svgQr(s.nis, "Kode QR " + s.nama); } catch (e) { /* pratinjau tanpa QR */ }
       $("#pratinjau-kartu").innerHTML = `<div class="kartu-qr">
-          <div class="kartu-kepala"><img src="icons/logo-sekolah.png" alt="" width="34" height="34"><span><b>KARTU BANK SAMPAH</b><small>${esc(CFG.NAMA_SEKOLAH || "")}</small></span></div>
+          <div class="kartu-kepala"><img src="icons/logo-sekolah.png" alt="" width="34" height="34"><span><b>KARTU CIBERKAH</b><small>${esc(CFG.NAMA_SEKOLAH || "")}</small></span></div>
           <div class="kartu-badan"><div class="kartu-data"><b>${esc(s.nama)}</b><small>Kelas</small><span>${esc(s.kelas)}</span><small>NIS</small><span>${esc(s.nis)}</span></div>
             <div class="kartu-kode">${qr}</div></div>
           <div class="kartu-kaki">${esc(CFG.NAMA_PROGRAM || "Tabungan Hijau")}</div></div>
@@ -761,7 +763,7 @@
       const k = pilihan, isi = isiKelas();
       sibuk(tombol, true, "Membuat kartu…");
       try {
-        await unduhKartu(isi, `Kartu-Bank-Sampah-${k ? "Kelas-" + namaFile(k) : "Semua-Kelas"}.pdf`, `Kartu Bank Sampah · ${k ? "Kelas " + k : "Semua kelas"}`);
+        await unduhKartu(isi, `Kartu-CIBERKAH-${k ? "Kelas-" + namaFile(k) : "Semua-Kelas"}.pdf`, `Kartu CIBERKAH · ${k ? "Kelas " + k : "Semua kelas"}`);
         toast(`${isi.length} kartu diunduh`);
       } catch (x) { toast("Gagal membuat kartu: " + x.message, true); }
       finally { sibuk(tombol, false); }
@@ -838,7 +840,7 @@
           getar(40);
           tutup(); pilih(s); toast(`${s.nama} dipilih`); return;
         }
-        const pesan = nis ? `Kartu NIS ${nis} tidak terdaftar sebagai siswa aktif.` : "Ini bukan kartu bank sampah.";
+        const pesan = nis ? `Kartu NIS ${nis} tidak terdaftar sebagai siswa aktif.` : "Ini bukan kartu CIBERKAH.";
         if (pesan !== pesanTerakhir) { pesanTerakhir = pesan; info.textContent = pesan; info.classList.add("salah"); }
       }
       ulang();
@@ -865,7 +867,7 @@
     const admin = pengguna.peran === "admin";
     const namaBulan = now.toLocaleDateString("id-ID", { month: "long" });
     tampil(`
-      ${kepala(sapaan(), pengguna.nama, "Bank Sampah " + (CFG.NAMA_SEKOLAH || "") + " · " + NAMA_PERAN[pengguna.peran])}
+      ${kepala(sapaan(), pengguna.nama, "CIBERKAH " + (CFG.NAMA_SEKOLAH || "") + " · " + NAMA_PERAN[pengguna.peran])}
       ${ambilKilat()}
       <div class="susun">
       <section class="hero" aria-label="Ringkasan bulan ini">
@@ -1222,7 +1224,7 @@
     $("#unduh-kartu").onclick = async (e) => {
       const tombol = e.currentTarget;
       sibuk(tombol, true, "Membuat…");
-      try { await unduhKartu([s], `Kartu-Bank-Sampah-${namaFile(s.nama)}.pdf`, `Kartu Bank Sampah · ${s.nama}`); toast("Kartu QR diunduh"); }
+      try { await unduhKartu([s], `Kartu-CIBERKAH-${namaFile(s.nama)}.pdf`, `Kartu CIBERKAH · ${s.nama}`); toast("Kartu QR diunduh"); }
       catch (x) { toast("Gagal membuat kartu: " + x.message, true); }
       finally { sibuk(tombol, false); }
     };
@@ -1362,7 +1364,7 @@
       b.classList.add("proses"); b.disabled = true;
       await new Promise((ok) => setTimeout(ok, 60));
       try {
-        const L = window.Laporan, nama = `Laporan-Bank-Sampah-${lap.kodePeriode}.${t}`;
+        const L = window.Laporan, nama = `Laporan-CIBERKAH-${lap.kodePeriode}.${t}`;
         await L.siapkan();
         L.unduh(t === "pdf" ? L.pdfLaporan(lap, { nama: pengguna.nama, peran: pengguna.peran }) : L.excelLaporan(lap), nama);
         toast(`Laporan ${t === "xlsx" ? "Excel" : "PDF"} diunduh`);
@@ -1731,7 +1733,7 @@
       try {
         const [c, jenis] = await Promise.all([api.isiCadangan(Number(b.dataset.unduhCadangan)), api.jenis(true), window.Laporan.siapkan()]);
         const w = new Date(c.dibuat_pada), dua = (n) => String(n).padStart(2, "0");
-        const nama = `Cadangan-Bank-Sampah-${w.getFullYear()}-${dua(w.getMonth() + 1)}-${dua(w.getDate())}-${dua(w.getHours())}${dua(w.getMinutes())}${c.jenis === "hapus-siswa" ? "-" + namaFile((c.keterangan || "siswa").split(" · ")[0]) : ""}.xlsx`;
+        const nama = `Cadangan-CIBERKAH-${w.getFullYear()}-${dua(w.getMonth() + 1)}-${dua(w.getDate())}-${dua(w.getHours())}${dua(w.getMinutes())}${c.jenis === "hapus-siswa" ? "-" + namaFile((c.keterangan || "siswa").split(" · ")[0]) : ""}.xlsx`;
         window.Laporan.unduh(window.Laporan.excelCadangan(c, CFG, jenis), nama);
         toast("Cadangan diunduh");
       } catch (x) { toast("Gagal mengunduh cadangan: " + x.message, true); }
@@ -1765,7 +1767,7 @@
     const jenis = await api.jenis(admin);
     const tautan = (h, ikon, nama, ket) => `<a class="row tautan" href="${h}"><svg viewBox="0 0 24 24" aria-hidden="true">${ikon}</svg><span class="kiri"><span class="nama">${nama}</span>
         <span class="ket">${ket}</span></span><span class="kanan" aria-hidden="true">›</span></a>`;
-    tampil(`${kepala(admin ? "Kelola" : "Akun", admin ? "Pengaturan bank sampah" : "Akun saya")}
+    tampil(`${kepala(admin ? "Kelola" : "Akun", admin ? "Pengaturan CIBERKAH" : "Akun saya")}
       ${ambilKilat()}
       <section class="card profil">${lencanaSiswa(pengguna.nama)}<div><b>${esc(pengguna.nama)}</b>
         <span class="peran ${esc(pengguna.peran)}">${esc(NAMA_PERAN[pengguna.peran])}</span></div></section>

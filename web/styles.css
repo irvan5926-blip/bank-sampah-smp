@@ -177,6 +177,7 @@ button.row{width:100%;border:none;text-align:left;cursor:pointer}
 .sambut p{margin:4px 0 0;color:#DCEFF0;font-size:15px}
 .sambut .logo{width:84px;height:84px;border-radius:50%;margin-bottom:8px;box-shadow:0 0 0 4px rgba(255,255,255,.15)}
 .sambut-program{font-size:13px;font-weight:700;color:#BFE6E2}
+.sambut-slogan{font-size:13px;font-weight:700;color:#E6DDF7;letter-spacing:.2px}
 .sambut-daun{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .sambut-daun i{position:absolute;width:22px;height:34px;border-radius:22px 0;background:rgba(111,191,182,.28);animation:melayang 7s ease-in-out infinite}
 .sambut-daun i:nth-child(1){right:20px;top:24px}
@@ -187,6 +188,7 @@ button.row{width:100%;border:none;text-align:left;cursor:pointer}
 .sambut-daun i:nth-child(6){right:-8px;top:96px;width:30px;height:46px;animation-delay:-3s}
 @keyframes melayang{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-12px) rotate(14deg)}}
 .kartu-masuk{margin-top:-44px;position:relative;box-shadow:0 10px 30px rgba(22,36,28,.10);gap:14px}
+.kartu-masuk .logo-app{width:168px;height:auto;align-self:center;display:block}
 .kartu-masuk h2{font-size:20px}
 .deteksi{min-height:0;font-size:13px;color:var(--teks-2);display:flex;align-items:center;gap:8px;margin-top:-6px}
 .deteksi:empty{display:none}
